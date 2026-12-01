@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FBF8F3" />
   <title>Previsões 2027 — Bolão da Galera</title>
   <meta
     name="description"
@@ -223,6 +224,49 @@
       </div>
     </section>
   </main>
+
+  <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Categorias no celular">
+    <button type="button" class="bottom-tab active" data-tab="relationship" id="bottom-tab-relationship">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+      </svg>
+      <span class="bottom-tab-label">Amor</span>
+      <span class="bottom-tab-badge" id="bottom-badge-relationship">0/0</span>
+    </button>
+    <button type="button" class="bottom-tab" data-tab="pregnancy" id="bottom-tab-pregnancy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M6 20a6 6 0 0 1 12 0"/>
+      </svg>
+      <span class="bottom-tab-label">Grávidas</span>
+      <span class="bottom-tab-badge" id="bottom-badge-pregnancy">0/0</span>
+    </button>
+    <button type="button" class="bottom-tab" data-tab="world" id="bottom-tab-world">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="M2 12h20"/>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+      </svg>
+      <span class="bottom-tab-label">Mundo</span>
+      <span class="bottom-tab-badge" id="bottom-badge-world">0/0</span>
+    </button>
+    <button type="button" class="bottom-tab" data-tab="custom" id="bottom-tab-custom">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+      <span class="bottom-tab-label">Outros</span>
+      <span class="bottom-tab-badge" id="bottom-badge-custom">0</span>
+    </button>
+    <button type="button" class="bottom-tab hidden" data-tab="results" id="bottom-tab-results">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 20V10"/>
+        <path d="M12 20V4"/>
+        <path d="M6 20v-6"/>
+      </svg>
+      <span class="bottom-tab-label">Placar</span>
+    </button>
+  </nav>
 
   <footer class="site-footer">
     <div class="container">

@@ -113,17 +113,20 @@
     const entryView = document.getElementById('entry-view');
     const workspaceView = document.getElementById('workspace-view');
     const topbarUser = document.getElementById('topbar-user');
+    const bottomNav = document.getElementById('bottom-nav');
 
     if (!state.participant) {
       entryView.classList.remove('hidden');
       workspaceView.classList.add('hidden');
       topbarUser.classList.add('hidden');
+      if (bottomNav) bottomNav.classList.add('hidden');
       return;
     }
 
     entryView.classList.add('hidden');
     workspaceView.classList.remove('hidden');
     topbarUser.classList.remove('hidden');
+    if (bottomNav) bottomNav.classList.remove('hidden');
 
     const name = state.participant.name;
     document.getElementById('user-display-name').textContent = name;
@@ -134,7 +137,9 @@
     closedBanner.classList.toggle('hidden', state.settings.voting_open);
 
     const resultsTab = document.getElementById('tab-results');
+    const bottomResultsTab = document.getElementById('bottom-tab-results');
     resultsTab.classList.toggle('hidden', !state.settings.show_results);
+    if (bottomResultsTab) bottomResultsTab.classList.toggle('hidden', !state.settings.show_results);
     if (!state.settings.show_results && state.activeTab === 'results') {
       state.activeTab = 'relationship';
     }
@@ -157,17 +162,31 @@
     const done = relDone + pregDone + worldDone;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
-    document.getElementById('badge-relationship').textContent = `${relDone}/${relTotal}`;
-    document.getElementById('badge-pregnancy').textContent = `${pregDone}/${pregTotal}`;
-    document.getElementById('badge-world').textContent = `${worldDone}/${worldTotal}`;
-    document.getElementById('badge-custom').textContent = String(state.customPredictions.length);
+    const relLabel = `${relDone}/${relTotal}`;
+    const pregLabel = `${pregDone}/${pregTotal}`;
+    const worldLabel = `${worldDone}/${worldTotal}`;
+    const customLabel = String(state.customPredictions.length);
+
+    document.getElementById('badge-relationship').textContent = relLabel;
+    document.getElementById('badge-pregnancy').textContent = pregLabel;
+    document.getElementById('badge-world').textContent = worldLabel;
+    document.getElementById('badge-custom').textContent = customLabel;
+
+    const bRel = document.getElementById('bottom-badge-relationship');
+    const bPreg = document.getElementById('bottom-badge-pregnancy');
+    const bWorld = document.getElementById('bottom-badge-world');
+    const bCustom = document.getElementById('bottom-badge-custom');
+    if (bRel) bRel.textContent = relLabel;
+    if (bPreg) bPreg.textContent = pregLabel;
+    if (bWorld) bWorld.textContent = worldLabel;
+    if (bCustom) bCustom.textContent = customLabel;
 
     document.getElementById('progress-text').textContent = `${done} de ${total}`;
     document.getElementById('progress-fill').style.width = `${pct}%`;
   }
 
   function renderActiveTab() {
-    document.querySelectorAll('.cat-tab').forEach((btn) => {
+    document.querySelectorAll('.cat-tab, .bottom-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
     });
 
@@ -751,6 +770,17 @@
       state.activeTab = btn.dataset.tab;
       renderActiveTab();
     });
+
+    const bottomNavEl = document.getElementById('bottom-nav');
+    if (bottomNavEl) {
+      bottomNavEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.bottom-tab');
+        if (!btn) return;
+        state.activeTab = btn.dataset.tab;
+        renderActiveTab();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
 
     document.getElementById('relationship-subfilters').addEventListener('click', (e) => {
       const btn = e.target.closest('.subfilter-btn');
