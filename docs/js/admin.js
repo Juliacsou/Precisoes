@@ -2,16 +2,17 @@
   'use strict';
 
   const SECTION_ORDER = ['solteiros', 'namorando', 'noivos', 'casados'];
+  const WORLD_TAGS = ['Esporte', 'Celebridades', 'Cinema', 'Economia', 'Tecnologia', 'Mundo', 'Geral'];
   const DB = window.PrevisoesDB;
 
   const state = {
-    settings: { year: '2027', show_results: true, voting_open: true },
+    settings: { year: '2027' },
     meta: { relationship_sections: DB.RELATIONSHIP_SECTIONS },
+    scopeGroupId: null, // null = Padrão Global
     relationshipPeople: [],
     pregnancyPeople: [],
     worldTopics: [],
-    customPredictions: [],
-    participants: [],
+    groups: [],
     activeTab: 'relationship',
     worldResponseType: 'options',
     editingContext: null,
@@ -47,16 +48,41 @@
       .filter(Boolean);
   }
 
+  function getPhaseLabel(phase) {
+    const map = {
+      lobby: 'Lobby',
+      voting: 'Ao vivo (Votação)',
+      custom_submit: 'Ao vivo (Personalizadas)',
+      custom_vote: 'Ao vivo (Votando Personalizadas)',
+      finished: 'Encerrado',
+    };
+    return map[phase] || phase;
+  }
+
   async function loadAdminState() {
-    const data = await DB.getAdminState();
+    const data = await DB.getAdminState(state.scopeGroupId);
     state.settings = data.settings;
     state.meta = data.meta;
     state.relationshipPeople = data.relationship_people || [];
     state.pregnancyPeople = data.pregnancy_people || [];
     state.worldTopics = data.world_topics || [];
-    state.customPredictions = data.custom_predictions || [];
-    state.participants = data.participants || [];
+    state.groups = data.groups || [];
     renderAll();
+  }
+
+  function renderScopeSelect() {
+    const sel = document.getElementById('admin-group-scope');
+    const curVal = state.scopeGroupId ? String(state.scopeGroupId) : '';
+    sel.innerHTML =
+      `<option value="">Padrão (usada por qualquer grupo sem lista própria)</option>` +
+      state.groups
+        .map(
+          (g) =>
+            `<option value="${g.id}" ${curVal === String(g.id) ? 'selected' : ''}>Grupo: ${escapeHtml(
+              g.name
+            )} (${escapeHtml(g.code)})</option>`
+        )
+        .join('');
   }
 
   function renderAll() {
@@ -64,17 +90,13 @@
     document.getElementById('stat-relationship').textContent = String(state.relationshipPeople.length);
     document.getElementById('stat-pregnancy').textContent = String(state.pregnancyPeople.length);
     document.getElementById('stat-world').textContent = String(state.worldTopics.length);
-    document.getElementById('stat-custom').textContent = String(state.customPredictions.length);
-    document.getElementById('stat-participants').textContent = String(state.participants.length);
+    document.getElementById('stat-groups').textContent = String(state.groups.length);
 
-    document.getElementById('toggle-voting-open').checked = Boolean(state.settings.voting_open);
-    document.getElementById('toggle-show-results').checked = Boolean(state.settings.show_results);
-
+    renderScopeSelect();
     renderRelationshipList();
     renderPregnancyList();
     renderWorldList();
-    renderParticipantsList();
-    renderCustomModerationList();
+    renderGroupsList();
     renderActiveTab();
   }
 
@@ -82,7 +104,7 @@
     document.querySelectorAll('.admin-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
     });
-    ['relationship', 'pregnancy', 'world', 'manage'].forEach((t) => {
+    ['relationship', 'pregnancy', 'world', 'groups'].forEach((t) => {
       document
         .getElementById(`admin-panel-${t}`)
         .classList.toggle('hidden', t !== state.activeTab);
@@ -92,7 +114,7 @@
   function renderRelationshipList() {
     const container = document.getElementById('admin-relationship-list');
     if (state.relationshipPeople.length === 0) {
-      container.innerHTML = `<div class="empty-state"><h3>Nenhum nome cadastrado</h3><p>Use o formulário ao lado para adicionar pessoas em Solteiros, Namorando, Noivos ou Casados.</p></div>`;
+      container.innerHTML = `<div class="empty-state"><h3>Nenhum nome nesta lista</h3><p>Use o formulário acima para adicionar pessoas em Solteiros, Namorando, Noivos ou Casados.</p></div>`;
       return;
     }
 
@@ -138,7 +160,7 @@
   function renderPregnancyList() {
     const container = document.getElementById('admin-pregnancy-list');
     if (state.pregnancyPeople.length === 0) {
-      container.innerHTML = `<div class="empty-state"><h3>Nenhum nome em Grávidas</h3><p>Adicione nomes no formulário ao lado.</p></div>`;
+      container.innerHTML = `<div class="empty-state"><h3>Nenhum nome em Grávidas</h3><p>Adicione nomes no formulário acima.</p></div>`;
       return;
     }
 
@@ -165,7 +187,7 @@
   function renderWorldList() {
     const container = document.getElementById('admin-world-list');
     if (state.worldTopics.length === 0) {
-      container.innerHTML = `<div class="empty-state"><h3>Nenhum tema cadastrado</h3><p>Crie o primeiro tema de Brasil e Mundo no formulário ao lado.</p></div>`;
+      container.innerHTML = `<div class="empty-state"><h3>Nenhum tema cadastrado</h3><p>Crie o primeiro tema de Brasil e Mundo no formulário acima.</p></div>`;
       return;
     }
 
@@ -203,67 +225,39 @@
     `;
   }
 
-  function renderParticipantsList() {
-    const container = document.getElementById('admin-participants-list');
-    if (state.participants.length === 0) {
-      container.innerHTML = `<div class="empty-state"><h3>Nenhum amigo inscrito ainda</h3><p>Quando seus amigos entrarem pelo site e colocarem o nome, eles aparecerão aqui.</p></div>`;
+  function renderGroupsList() {
+    const container = document.getElementById('admin-groups-list');
+    if (state.groups.length === 0) {
+      container.innerHTML = `<div class="empty-state"><h3>Nenhum grupo criado ainda</h3><p>Quando você ou seus amigos criarem um grupo na tela inicial, ele aparecerá aqui.</p></div>`;
       return;
     }
 
     container.innerHTML = `
       <div class="item-list">
-        ${state.participants
+        ${state.groups
           .map(
-            (p) => `
+            (g) => `
           <div class="item-row">
             <div class="item-main">
-              <div class="item-title">${escapeHtml(p.name)}</div>
+              <div class="item-title">${escapeHtml(g.name)} <span class="item-badge">${escapeHtml(
+              g.code
+            )}</span></div>
               <div class="item-meta">
-                <span>${p.votes.total} de ${p.total_items} palpites</span>
+                <span>Status: ${escapeHtml(getPhaseLabel(g.phase))}</span>
                 <span>•</span>
-                <span>Rel: ${p.votes.relationship}</span>
-                <span>Gráv: ${p.votes.pregnancy}</span>
-                <span>Mundo: ${p.votes.world}</span>
+                <span>${g.members_count} membro(s)</span>
+                <span>•</span>
+                <span>${g.votes_count} voto(s) secretos</span>
+                <span>•</span>
+                <span>${g.custom_count} personalizada(s)</span>
               </div>
             </div>
             <div class="item-actions">
-              <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete-participant" data-id="${p.id}">Remover</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="manage-group-people" data-id="${g.id}">Nomes do grupo</button>
+              <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete-group" data-id="${g.id}">Excluir</button>
             </div>
           </div>`
           )
-          .join('')}
-      </div>
-    `;
-  }
-
-  function renderCustomModerationList() {
-    const container = document.getElementById('admin-custom-list');
-    if (state.customPredictions.length === 0) {
-      container.innerHTML = `<div class="empty-state"><h3>Nenhuma previsão em Outros</h3><p>As previsões anônimas enviadas pela galera aparecerão aqui para moderação.</p></div>`;
-      return;
-    }
-
-    container.innerHTML = `
-      <div class="item-list">
-        ${state.customPredictions
-          .map((c) => {
-            const { agree = 0, disagree = 0, blank = 0 } = c.counts || {};
-            return `
-              <div class="item-row">
-                <div class="item-main">
-                  <div class="item-title">“${escapeHtml(c.text)}”</div>
-                  <div class="item-meta">
-                    <span>Anônimo</span>
-                    <span>•</span>
-                    <span>${agree} concordam · ${disagree} discordam · ${blank} em branco</span>
-                  </div>
-                </div>
-                <div class="item-actions">
-                  <button type="button" class="btn btn-danger-soft btn-sm" data-action="delete-custom" data-id="${c.id}">Excluir</button>
-                </div>
-              </div>
-            `;
-          })
           .join('')}
       </div>
     `;
@@ -321,6 +315,15 @@
   }
 
   function bindEvents() {
+    document.getElementById('admin-group-scope').addEventListener('change', async (e) => {
+      state.scopeGroupId = e.target.value ? Number(e.target.value) : null;
+      try {
+        await loadAdminState();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
     document.getElementById('admin-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.admin-tab');
       if (!btn) return;
@@ -339,7 +342,7 @@
       }
 
       try {
-        const inserted = await DB.addRelationshipPeople(names, section);
+        const inserted = await DB.addRelationshipPeople(names, section, state.scopeGroupId);
         textarea.value = '';
         await loadAdminState();
         showToast(
@@ -363,7 +366,7 @@
       }
 
       try {
-        const inserted = await DB.addPregnancyPeople(names);
+        const inserted = await DB.addPregnancyPeople(names, state.scopeGroupId);
         textarea.value = '';
         await loadAdminState();
         showToast(
@@ -435,45 +438,6 @@
       }
     });
 
-    document.getElementById('toggle-voting-open').addEventListener('change', async (e) => {
-      try {
-        await DB.setSetting('voting_open', e.target.checked ? 'true' : 'false');
-        state.settings.voting_open = e.target.checked;
-        showToast(e.target.checked ? 'Votações abertas.' : 'Votações encerradas.', 'success');
-      } catch (err) {
-        e.target.checked = !e.target.checked;
-        showToast(err.message, 'error');
-      }
-    });
-
-    document.getElementById('toggle-show-results').addEventListener('change', async (e) => {
-      try {
-        await DB.setSetting('show_results', e.target.checked ? 'true' : 'false');
-        state.settings.show_results = e.target.checked;
-        showToast(
-          e.target.checked ? 'Resultados visíveis para a galera.' : 'Resultados ocultos na home.',
-          'success'
-        );
-      } catch (err) {
-        e.target.checked = !e.target.checked;
-        showToast(err.message, 'error');
-      }
-    });
-
-    document.getElementById('clear-all-btn').addEventListener('click', async () => {
-      const ok = window.confirm(
-        'Tem certeza? Isso apagará todos os nomes cadastrados, temas, participantes e votos.'
-      );
-      if (!ok) return;
-      try {
-        await DB.clearAllData();
-        await loadAdminState();
-        showToast('Todos os dados foram limpos.', 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-
     document.getElementById('admin-workspace').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -481,6 +445,21 @@
       const id = Number(btn.dataset.id);
 
       try {
+        if (action === 'manage-group-people') {
+          state.scopeGroupId = id;
+          state.activeTab = 'relationship';
+          await loadAdminState();
+          showToast('Exibindo lista de nomes deste grupo.');
+        }
+
+        if (action === 'delete-group') {
+          if (!window.confirm('Excluir este grupo e todos os votos/previsões dele?')) return;
+          await DB.adminDeleteGroup(id);
+          if (state.scopeGroupId === id) state.scopeGroupId = null;
+          await loadAdminState();
+          showToast('Grupo excluído.');
+        }
+
         if (action === 'delete-rel') {
           if (!window.confirm('Remover esta pessoa de Relacionamento?')) return;
           await DB.deleteRelationshipPerson(id);
@@ -508,7 +487,6 @@
                       )}</option>`
                   ).join('')}
                 </select>
-                <span class="field-hint">Atenção: trocar de seção limpa os votos já feitos nesta pessoa.</span>
               </div>
             `,
             { type: 'relationship', id }
@@ -547,7 +525,7 @@
         if (action === 'edit-world') {
           const topic = state.worldTopics.find((t) => t.id === id);
           if (!topic) return;
-          const tags = ['Geral', 'Esporte', 'Economia', 'Celebridades', 'Política', 'Mundo'];
+          const tags = [...new Set([...WORLD_TAGS, topic.tag || 'Geral'])];
           openEditModal(
             'Editar tema — Brasil e Mundo',
             `
@@ -561,7 +539,9 @@
                   ${tags
                     .map(
                       (tg) =>
-                        `<option value="${tg}" ${topic.tag === tg ? 'selected' : ''}>${tg}</option>`
+                        `<option value="${escapeHtml(tg)}" ${topic.tag === tg ? 'selected' : ''}>${escapeHtml(
+                          tg
+                        )}</option>`
                     )
                     .join('')}
                 </select>
@@ -596,20 +576,6 @@
               .getElementById('edit-world-placeholder-wrap')
               .classList.toggle('hidden', isOpts);
           });
-        }
-
-        if (action === 'delete-participant') {
-          if (!window.confirm('Remover este participante e todos os seus votos?')) return;
-          await DB.deleteParticipant(id);
-          await loadAdminState();
-          showToast('Participante removido.');
-        }
-
-        if (action === 'delete-custom') {
-          if (!window.confirm('Excluir esta previsão anônima?')) return;
-          await DB.deleteCustomPrediction(id);
-          await loadAdminState();
-          showToast('Previsão anônima excluída.');
         }
       } catch (err) {
         showToast(err.message, 'error');

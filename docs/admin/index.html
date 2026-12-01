@@ -49,14 +49,23 @@
           <div class="stat-value" id="stat-world">0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Outros (Anônimo)</div>
-          <div class="stat-value" id="stat-custom">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Participantes</div>
-          <div class="stat-value" id="stat-participants">0</div>
+          <div class="stat-label">Grupos Live</div>
+          <div class="stat-value" id="stat-groups">0</div>
         </div>
       </section>
+
+      <!-- Seletor de Escopo (Padrão Global vs Grupo Específico para Relacionamento/Grávidas) -->
+      <div class="admin-card" style="margin-bottom: 16px; padding: 14px 16px;">
+        <div class="field">
+          <label for="admin-group-scope">Lista de Relacionamento &amp; Grávidas para:</label>
+          <select id="admin-group-scope" class="select">
+            <option value="">Padrão (usada por qualquer grupo sem lista própria)</option>
+          </select>
+          <span class="field-hint">
+            Você pode cadastrar uma lista padrão ou escolher um grupo específico criado no Modo Live para ter nomes só daquela galera.
+          </span>
+        </div>
+      </div>
 
       <!-- Navegação do Admin -->
       <nav class="admin-tabs" aria-label="Seções administrativas" id="admin-tabs">
@@ -69,8 +78,8 @@
         <button type="button" class="admin-tab" data-tab="world" id="admin-tab-world">
           Brasil e Mundo
         </button>
-        <button type="button" class="admin-tab" data-tab="manage" id="admin-tab-manage">
-          Participantes & Configurações
+        <button type="button" class="admin-tab" data-tab="groups" id="admin-tab-groups">
+          Grupos Live
         </button>
       </nav>
 
@@ -113,7 +122,7 @@
           <div class="admin-card">
             <h2>Nomes cadastrados</h2>
             <p class="card-desc">
-              Edite o nome, troque a seção ou remova qualquer pessoa da lista.
+              Edite o nome, troque a seção ou remova qualquer pessoa da lista selecionada.
             </p>
             <div id="admin-relationship-list"></div>
           </div>
@@ -126,7 +135,7 @@
           <div class="admin-card">
             <h2>Cadastrar em Grávidas</h2>
             <p class="card-desc">
-              Adicione os nomes que aparecerão para votar se vão ou não engravidar em 2027.
+              Adicione os nomes que aparecerão para votar se vão ou não engravidar.
             </p>
             <form class="form-stack" id="add-pregnancy-form">
               <div class="field">
@@ -147,7 +156,7 @@
           <div class="admin-card">
             <h2>Lista de Grávidas</h2>
             <p class="card-desc">
-              Nomes atualmente visíveis para votação na categoria Grávidas.
+              Nomes atualmente cadastrados para a lista selecionada.
             </p>
             <div id="admin-pregnancy-list"></div>
           </div>
@@ -160,7 +169,7 @@
           <div class="admin-card">
             <h2>Nova previsão — Brasil e Mundo</h2>
             <p class="card-desc">
-              Defina o título do tema e escolha se os amigos respondem escolhendo opções ou escrevendo em campo aberto.
+              Defina o título do tema e escolha se a resposta será por opções ou campo aberto.
             </p>
             <form class="form-stack" id="add-world-form">
               <div class="field">
@@ -170,20 +179,21 @@
                   id="world-title-input"
                   class="input"
                   maxlength="180"
-                  placeholder="Ex: Valor do dólar no fim de 2027"
+                  placeholder="Ex: Qual será o valor do dólar no fim do ano?"
                   required
                 />
               </div>
 
               <div class="field">
-                <label for="world-tag-select">Assunto (opcional)</label>
+                <label for="world-tag-select">Assunto</label>
                 <select id="world-tag-select" class="select">
-                  <option value="Geral">Geral</option>
                   <option value="Esporte">Esporte</option>
-                  <option value="Economia">Economia</option>
                   <option value="Celebridades">Celebridades</option>
-                  <option value="Política">Política</option>
+                  <option value="Cinema">Cinema</option>
+                  <option value="Economia">Economia</option>
+                  <option value="Tecnologia">Tecnologia</option>
                   <option value="Mundo">Mundo</option>
+                  <option value="Geral">Geral</option>
                 </select>
               </div>
 
@@ -249,67 +259,21 @@
           <div class="admin-card">
             <h2>Temas cadastrados</h2>
             <p class="card-desc">
-              Todos os temas visíveis na categoria Brasil e Mundo.
+              Temas globais disponíveis para todos os grupos no Modo Live.
             </p>
             <div id="admin-world-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 4: Participantes, Configurações e Moderação -->
-      <section id="admin-panel-manage" class="admin-panel hidden">
-        <div class="settings-grid">
-          <div class="setting-row">
-            <div>
-              <strong>Votações abertas</strong>
-              <span>Permite que amigos enviem e alterem palpites.</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="toggle-voting-open" />
-              <span class="switch-slider"></span>
-            </label>
-          </div>
-
-          <div class="setting-row">
-            <div>
-              <strong>Mostrar resultados para a galera</strong>
-              <span>Exibe a aba “Resultados da Galera” no site público.</span>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="toggle-show-results" />
-              <span class="switch-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="panel-grid">
-          <div class="admin-card">
-            <h2>Participantes inscritos</h2>
-            <p class="card-desc">
-              Acompanhe quem já se inscreveu e quantos palpites cada pessoa respondeu.
-            </p>
-            <div id="admin-participants-list"></div>
-          </div>
-
-          <div class="admin-card">
-            <h2>Moderação — Outros (Anônimo)</h2>
-            <p class="card-desc">
-              Previsões personalizadas enviadas pela galera. Por privacidade, nenhum autor ou votante é registrado.
-            </p>
-            <div id="admin-custom-list"></div>
-          </div>
-        </div>
-
-        <div class="danger-zone">
-          <div>
-            <h3>Começar do zero</h3>
-            <p>
-              Remove todos os nomes de exemplo, temas, participantes e votos para iniciar sua lista limpa.
-            </p>
-          </div>
-          <button type="button" class="btn btn-danger-soft" id="clear-all-btn">
-            Limpar todos os dados
-          </button>
+      <!-- TAB 4: Grupos Live -->
+      <section id="admin-panel-groups" class="admin-panel hidden">
+        <div class="admin-card">
+          <h2>Grupos criados no Modo Live</h2>
+          <p class="card-desc">
+            Acompanhe os grupos ativos e quantos palpites secretos já estão armazenados para o fim do ano.
+          </p>
+          <div id="admin-groups-list"></div>
         </div>
       </section>
     </div>

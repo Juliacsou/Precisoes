@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#FBF8F3" />
-  <title>Previsões 2027 — Bolão da Galera</title>
+  <title>Previsões 2027 — Modo Live entre Amigos</title>
   <meta
     name="description"
-    content="Faça suas previsões para 2027 entre amigos: relacionamentos, grávidas, Brasil e Mundo e previsões personalizadas anônimas."
+    content="Crie um grupo com código, entre sem senha e vote ao vivo com seus amigos nas previsões de 2027 — tudo secreto até o fim do ano."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,255 +22,215 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <a href="./" class="brand" id="brand-home">
-        <span class="brand-title">Previsões</span>
-        <span class="brand-year" id="brand-year">2027</span>
+        <span class="brand-title" id="brand-title">Previsões</span>
+        <span class="brand-year" id="brand-badge">2027</span>
       </a>
 
       <div class="topbar-user hidden" id="topbar-user">
+        <button type="button" class="code-chip hidden" id="topbar-code-btn" title="Copiar código do grupo">
+          <span id="topbar-code-text">------</span>
+        </button>
         <div class="user-pill">
           <span class="user-avatar" id="user-avatar" aria-hidden="true">?</span>
           <span id="user-display-name">Amigo</span>
         </div>
-        <button type="button" class="switch-user-btn" id="switch-user-btn">
-          Trocar nome
+        <button type="button" class="switch-user-btn" id="leave-group-btn">
+          Sair
         </button>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- Tela inicial de inscrição pelo nome -->
+    <!-- TELA 1: ENTRAR COM CÓDIGO OU CRIAR GRUPO (SEM LOGIN/SENHA) -->
     <section class="hero-section" id="entry-view">
       <div class="container">
         <div class="hero-grid">
           <div>
-            <p class="hero-kicker">Edição especial entre amigos</p>
-            <h1 class="hero-title">Quem vai acertar o que vem em <span id="hero-year">2027</span>?</h1>
+            <p class="hero-kicker">Modo Live • 100% Secreto</p>
+            <h1 class="hero-title">Previsões de <span id="hero-year">2027</span> ao vivo com a galera</h1>
             <p class="hero-subtitle">
-              Registre seus palpites para o próximo ano em Relacionamentos, Grávidas,
-              Brasil e Mundo — e mande previsões secretas na área anônima da galera.
+              Crie um grupo, mande o código pros amigos e votem juntos ao mesmo tempo.
+              Ninguém vê o voto de ninguém — tudo fica guardado até o fim do ano.
             </p>
             <div class="hero-meta">
-              <span id="hero-participants-count">Carregando participantes...</span>
+              <span>Sem login nem senha</span>
               <span>•</span>
-              <span>4 categorias de palpites</span>
+              <span>Vários grupos independentes</span>
             </div>
           </div>
 
-          <div class="entry-card">
-            <h2>Inscreva seu nome</h2>
-            <p class="entry-desc">
-              Coloque como a galera te conhece para começar a votar. Se já entrou antes,
-              use o mesmo nome para retomar seus palpites.
-            </p>
-            <form class="entry-form" id="register-form" novalidate>
-              <label for="participant-name-input">Seu nome</label>
-              <input
-                type="text"
-                id="participant-name-input"
-                name="name"
-                class="input"
-                placeholder="Ex: Júlia, Pedro, Marina..."
-                maxlength="60"
-                autocomplete="given-name"
-                required
-              />
-              <button type="submit" class="btn btn-primary" id="register-submit-btn">
-                Entrar e fazer previsões
+          <div class="entry-column">
+            <!-- Atalho para voltar rapidamente ao último grupo -->
+            <div class="resume-card hidden" id="recent-session-card">
+              <div class="resume-info">
+                <span class="resume-label">Voltar para sua sala</span>
+                <strong id="recent-session-title">Grupo</strong>
+                <span class="resume-sub" id="recent-session-sub">Código • Nome</span>
+              </div>
+              <button type="button" class="btn btn-dark btn-sm" id="resume-session-btn">
+                Entrar →
               </button>
-            </form>
-            <p class="entry-hint">
-              Na aba <strong>Outros</strong>, todas as previsões e votos continuam 100% anônimos.
-            </p>
+            </div>
+
+            <div class="entry-card">
+              <div class="entry-mode-tabs" role="tablist" aria-label="Entrar ou criar grupo">
+                <button type="button" class="entry-mode-btn active" data-entry-mode="join" id="mode-join-btn">
+                  Entrar com código
+                </button>
+                <button type="button" class="entry-mode-btn" data-entry-mode="create" id="mode-create-btn">
+                  Criar grupo
+                </button>
+              </div>
+
+              <!-- Modo: Entrar em grupo existente -->
+              <div id="entry-join-panel">
+                <form class="entry-form" id="lookup-group-form" novalidate>
+                  <label for="group-code-input">Código do grupo</label>
+                  <div class="code-input-row">
+                    <input
+                      type="text"
+                      id="group-code-input"
+                      class="input input-code"
+                      placeholder="EX: A7K9M2"
+                      maxlength="10"
+                      autocomplete="off"
+                      autocapitalize="characters"
+                      required
+                    />
+                    <button type="submit" class="btn btn-primary" id="lookup-submit-btn">
+                      Buscar
+                    </button>
+                  </div>
+                </form>
+
+                <!-- Passo 2 após encontrar o grupo: escolher nome existente ou criar novo -->
+                <div class="found-group-box hidden" id="found-group-box">
+                  <div class="found-group-header">
+                    <div>
+                      <span class="found-group-tag" id="found-group-phase">Sala encontrada</span>
+                      <h2 id="found-group-name">Nome do Grupo</h2>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" id="change-code-btn">
+                      Outro código
+                    </button>
+                  </div>
+
+                  <div id="existing-members-wrap" class="hidden">
+                    <p class="member-picker-label">Já participou? Toque no seu nome para voltar:</p>
+                    <div class="member-picker-grid" id="existing-members-list"></div>
+                  </div>
+
+                  <form class="entry-form" id="join-new-member-form" novalidate>
+                    <label for="join-member-name-input" id="join-new-name-label">Primeira vez aqui? Digite seu nome</label>
+                    <input
+                      type="text"
+                      id="join-member-name-input"
+                      class="input"
+                      placeholder="Como a galera te chama..."
+                      maxlength="60"
+                      autocomplete="given-name"
+                      required
+                    />
+                    <button type="submit" class="btn btn-primary" id="join-submit-btn">
+                      Entrar no grupo
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Modo: Criar novo grupo -->
+              <div id="entry-create-panel" class="hidden">
+                <form class="entry-form" id="create-group-form" novalidate>
+                  <label for="create-group-name-input">Nome do grupo</label>
+                  <input
+                    type="text"
+                    id="create-group-name-input"
+                    class="input"
+                    placeholder="Ex: Galera da Virada, Família..."
+                    maxlength="60"
+                    required
+                  />
+                  <label for="create-host-name-input">Seu nome (você será o Host)</label>
+                  <input
+                    type="text"
+                    id="create-host-name-input"
+                    class="input"
+                    placeholder="Ex: Júlia"
+                    maxlength="60"
+                    autocomplete="given-name"
+                    required
+                  />
+                  <button type="submit" class="btn btn-primary" id="create-group-submit-btn">
+                    Criar grupo e gerar código
+                  </button>
+                </form>
+                <p class="entry-hint">
+                  Como Host, você controla o ritmo do Modo Live e quando avançar cada previsão.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Área principal de votação -->
+    <!-- TELA 2: DENTRO DO GRUPO (MODO LIVE + MEUS PALPITES) -->
     <section class="workspace hidden" id="workspace-view">
       <div class="container">
-        <div class="workspace-header">
-          <div>
-            <h1 class="workspace-greeting" id="workspace-greeting">Suas previsões de 2027</h1>
-            <p class="workspace-sub" id="workspace-subtitle">
-              Seus palpites são salvos automaticamente a cada escolha.
-            </p>
-          </div>
-          <div class="progress-box" id="progress-box">
-            <div class="progress-row">
-              <span>Progresso dos palpites</span>
-              <span id="progress-text">0 de 0</span>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="status-banner hidden" id="voting-closed-banner" role="status">
-          As votações foram encerradas. Você pode visualizar seus palpites registrados abaixo.
-        </div>
-
-        <nav class="category-nav" aria-label="Categorias de previsões" id="category-nav">
-          <button type="button" class="cat-tab active" data-tab="relationship" id="tab-relationship">
-            Relacionamento
-            <span class="cat-tab-badge" id="badge-relationship">0/0</span>
+        <!-- Navegação Desktop -->
+        <nav class="category-nav" aria-label="Abas do grupo" id="desktop-group-nav">
+          <button type="button" class="cat-tab active" data-view="live" id="desktop-tab-live">
+            <span class="live-dot hidden" id="desktop-live-dot" aria-hidden="true"></span>
+            Modo Live
           </button>
-          <button type="button" class="cat-tab" data-tab="pregnancy" id="tab-pregnancy">
-            Grávidas
-            <span class="cat-tab-badge" id="badge-pregnancy">0/0</span>
-          </button>
-          <button type="button" class="cat-tab" data-tab="world" id="tab-world">
-            Brasil e Mundo
-            <span class="cat-tab-badge" id="badge-world">0/0</span>
-          </button>
-          <button type="button" class="cat-tab" data-tab="custom" id="tab-custom">
-            Outros (Anônimo)
-            <span class="cat-tab-badge" id="badge-custom">0</span>
-          </button>
-          <button type="button" class="cat-tab hidden" data-tab="results" id="tab-results">
-            Resultados da Galera
+          <button type="button" class="cat-tab" data-view="summary" id="desktop-tab-summary">
+            Meus Palpites
           </button>
         </nav>
 
-        <!-- Painel: Relacionamento -->
-        <div id="panel-relationship" class="category-panel">
-          <div class="category-head">
-            <h2>Relacionamento</h2>
-            <p>A categoria principal do ano. Dê seu palpite para cada pessoa e casal.</p>
-          </div>
-          <div class="subfilter-bar" id="relationship-subfilters" role="group" aria-label="Filtrar por seção">
-            <button type="button" class="subfilter-btn active" data-section="all">Todos</button>
-            <button type="button" class="subfilter-btn" data-section="solteiros">Solteiros</button>
-            <button type="button" class="subfilter-btn" data-section="namorando">Namorando</button>
-            <button type="button" class="subfilter-btn" data-section="noivos">Noivos</button>
-            <button type="button" class="subfilter-btn" data-section="casados">Casados</button>
-          </div>
-          <div id="relationship-sections-container"></div>
+        <!-- PAINEL A: MODO LIVE -->
+        <div id="panel-live">
+          <div id="live-stage-container"></div>
         </div>
 
-        <!-- Painel: Grávidas -->
-        <div id="panel-pregnancy" class="category-panel hidden">
+        <!-- PAINEL B: MEUS PALPITES (100% PRIVADO) -->
+        <div id="panel-summary" class="hidden">
           <div class="category-head">
-            <h2>Grávidas em <span class="js-year">2027</span></h2>
-            <p>Vote se cada pessoa vai ou não engravidar ao longo do ano.</p>
+            <h2>Meus Palpites</h2>
+            <p>Apenas você vê o que respondeu. Os palpites dos amigos ficam em segredo até o fim do ano.</p>
           </div>
-          <div id="pregnancy-container"></div>
-        </div>
-
-        <!-- Painel: Brasil e Mundo -->
-        <div id="panel-world" class="category-panel hidden">
-          <div class="category-head">
-            <h2>Brasil e Mundo</h2>
-            <p>Economia, esporte, celebridades, política e acontecimentos do ano.</p>
-          </div>
-          <div id="world-container" class="world-list"></div>
-        </div>
-
-        <!-- Painel: Outros (Anônimo) -->
-        <div id="panel-custom" class="category-panel hidden">
-          <div class="category-head">
-            <h2>Outros — Previsões Personalizadas</h2>
-            <p>Crie palpites livres e diga se concorda, discorda ou prefere votar em branco.</p>
-          </div>
-
-          <div class="anon-notice">
-            <div class="anon-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-              </svg>
-            </div>
-            <div>
-              <h3>100% Anônimo</h3>
-              <p>
-                Nem quem envia a previsão nem quem vota é identificado ou salvo com nome.
-                Você também pode deixar sem votar ou marcar “Voto em branco”.
-              </p>
-            </div>
-          </div>
-
-          <div class="composer-card" id="custom-composer-card">
-            <form id="custom-prediction-form">
-              <label for="custom-prediction-input">Escreva uma previsão anônima</label>
-              <textarea
-                id="custom-prediction-input"
-                class="textarea"
-                maxlength="280"
-                placeholder="Ex: Alguém do grupo vai adotar um cachorro sem avisar ninguém..."
-                required
-              ></textarea>
-              <div class="composer-footer">
-                <span class="char-count" id="custom-char-count">0 / 280</span>
-                <button type="submit" class="btn btn-primary" id="custom-submit-btn">
-                  Publicar anonimamente
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div id="custom-list-container" class="custom-list"></div>
-        </div>
-
-        <!-- Painel: Resultados -->
-        <div id="panel-results" class="category-panel hidden">
-          <div class="category-head">
-            <h2>Resultados da Galera</h2>
-            <p>Veja como estão os palpites até agora. A aba Outros permanece 100% anônima.</p>
-          </div>
-          <div id="results-container"></div>
+          <div id="summary-container"></div>
         </div>
       </div>
     </section>
   </main>
 
-  <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Categorias no celular">
-    <button type="button" class="bottom-tab active" data-tab="relationship" id="bottom-tab-relationship">
+  <!-- Navegação inferior fixa no celular -->
+  <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Navegação do grupo no celular">
+    <button type="button" class="bottom-tab active" data-view="live" id="bottom-tab-live">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+        <circle cx="12" cy="12" r="2"/>
+        <path d="M16.24 7.76a6 6 0 0 1 0 8.49"/>
+        <path d="M7.76 16.24a6 6 0 0 1 0-8.49"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        <path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>
       </svg>
-      <span class="bottom-tab-label">Amor</span>
-      <span class="bottom-tab-badge" id="bottom-badge-relationship">0/0</span>
+      <span class="bottom-tab-label">Modo Live</span>
+      <span class="live-dot-badge hidden" id="bottom-live-dot" aria-hidden="true"></span>
     </button>
-    <button type="button" class="bottom-tab" data-tab="pregnancy" id="bottom-tab-pregnancy">
+    <button type="button" class="bottom-tab" data-view="summary" id="bottom-tab-summary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="8" r="4"/>
-        <path d="M6 20a6 6 0 0 1 12 0"/>
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
       </svg>
-      <span class="bottom-tab-label">Grávidas</span>
-      <span class="bottom-tab-badge" id="bottom-badge-pregnancy">0/0</span>
-    </button>
-    <button type="button" class="bottom-tab" data-tab="world" id="bottom-tab-world">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"/>
-        <path d="M2 12h20"/>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-      </svg>
-      <span class="bottom-tab-label">Mundo</span>
-      <span class="bottom-tab-badge" id="bottom-badge-world">0/0</span>
-    </button>
-    <button type="button" class="bottom-tab" data-tab="custom" id="bottom-tab-custom">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-      </svg>
-      <span class="bottom-tab-label">Outros</span>
-      <span class="bottom-tab-badge" id="bottom-badge-custom">0</span>
-    </button>
-    <button type="button" class="bottom-tab hidden" data-tab="results" id="bottom-tab-results">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 20V10"/>
-        <path d="M12 20V4"/>
-        <path d="M6 20v-6"/>
-      </svg>
-      <span class="bottom-tab-label">Placar</span>
+      <span class="bottom-tab-label">Meus Palpites</span>
     </button>
   </nav>
 
   <footer class="site-footer">
     <div class="container">
-      Previsões <span class="js-year">2027</span> • Feito para dar risada no fim do ano com a galera
+      Previsões <span class="js-year">2027</span> • Tudo guardado em segredo até o fim do ano
     </div>
   </footer>
 
