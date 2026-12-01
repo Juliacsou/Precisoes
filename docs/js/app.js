@@ -915,12 +915,12 @@
         </div>
       `;
 
-    const guestStatusPills = !member.is_host
-      ? `<div class="status-pills-row">
-          ${buildVisibilityBannerHtml(group.anonymous_votes)}
-          ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}
-        </div>`
-      : '';
+    const statusPills = `
+      <div class="status-pills-row">
+        ${buildVisibilityBannerHtml(group.anonymous_votes)}
+        ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}
+      </div>
+    `;
 
     return `
       <div class="live-stack">
@@ -949,12 +949,7 @@
           </div>
         </div>
 
-        ${
-          member.is_host
-            ? `${buildHostAnonymousCardHtml(group.anonymous_votes)}
-               ${buildHostDeadlineCardHtml(group.vote_deadline, group.deadline_passed, 'lobby-deadline-form')}`
-            : guestStatusPills
-        }
+        ${statusPills}
 
         ${hostSection}
       </div>
@@ -1107,13 +1102,6 @@
         ? `Personalizadas ${ico('arrowRight', 'ico-sm')}`
         : `Finalizar ${ico('check', 'ico-sm')}`;
 
-    const hostAnonPillHtml = `
-      <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
-        ${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')}
-        ${anonymousVotes ? 'Anônimo' : 'Aberto'}
-      </button>
-    `;
-
     const hostDeck = member.is_host
       ? isRevealed
         ? `
@@ -1131,7 +1119,6 @@
               </button>
             </div>
             <div class="host-deck-secondary">
-              ${hostAnonPillHtml}
               <button
                 type="button"
                 class="host-text-btn"
@@ -1176,7 +1163,6 @@
               </button>
             </div>
             <div class="host-deck-secondary">
-              ${hostAnonPillHtml}
               <button type="button" class="host-text-btn" data-host-action="next">
                 ${ico('skipForward', 'ico-sm')} Pular
               </button>
@@ -1255,8 +1241,9 @@
   }
 
   function buildCustomSubmitHtml(data) {
-    const { member, custom_submitted_count, my_custom_predictions } = data;
+    const { group, member, custom_submitted_count, my_custom_predictions } = data;
     const myList = my_custom_predictions || [];
+    const isAnon = Boolean(group?.anonymous_votes);
 
     const hostDeck = member.is_host
       ? `
@@ -1300,7 +1287,7 @@
               id="live-custom-textarea"
               class="textarea"
               maxlength="280"
-              placeholder="Escreva uma previsão (autor oculto)..."
+              placeholder="${isAnon ? 'Escreva uma previsão (autor oculto)...' : 'Escreva uma previsão...'}"
               required
             ></textarea>
             <div class="composer-footer">
@@ -1365,13 +1352,6 @@
         ? `Próxima ${ico('arrowRight', 'ico-sm')}`
         : `Finalizar ${ico('check', 'ico-sm')}`;
 
-    const hostAnonPillHtml = `
-      <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
-        ${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')}
-        ${anonymousVotes ? 'Anônimo' : 'Aberto'}
-      </button>
-    `;
-
     const hostDeck = member.is_host
       ? isRevealed
         ? `
@@ -1389,7 +1369,6 @@
               </button>
             </div>
             <div class="host-deck-secondary">
-              ${hostAnonPillHtml}
               <button
                 type="button"
                 class="host-text-btn"
@@ -1434,7 +1413,6 @@
               </button>
             </div>
             <div class="host-deck-secondary">
-              ${hostAnonPillHtml}
               <button type="button" class="host-text-btn" data-host-action="next">
                 ${ico('skipForward', 'ico-sm')} Pular
               </button>
@@ -1511,11 +1489,14 @@
       `
       : '';
 
+    const authorPillLabel =
+      !anonymousVotes && item.author_name ? `Por ${item.author_name}` : 'Autor oculto';
+
     return `
       <div class="live-stack">
         <div class="live-progress-bar-wrap">
           <div class="live-progress-meta">
-            <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} Personalizada</span>
+            <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} ${escapeHtml(authorPillLabel)}</span>
             <span>${num}/${total}</span>
           </div>
           <div class="progress-track">
@@ -1577,11 +1558,10 @@
             }
           </div>
         </div>
-        ${
-          member.is_host
-            ? buildHostAnonymousCardHtml(group.anonymous_votes)
-            : `<div class="status-pills-row">${buildVisibilityBannerHtml(group.anonymous_votes)}</div>`
-        }
+        <div class="status-pills-row">
+          ${buildVisibilityBannerHtml(group.anonymous_votes)}
+          ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}
+        </div>
       </div>
     `;
   }
@@ -1842,6 +1822,13 @@
     }
 
     const customs = data.custom || [];
+    const customPlaceholder = data.has_finished_live
+      ? anonymousVotes
+        ? 'Nova previsão (autor oculto · com data)...'
+        : 'Nova previsão (com data)...'
+      : anonymousVotes
+      ? 'Escreva uma previsão (autor oculto)...'
+      : 'Escreva uma previsão...';
 
     const composerHtml = `
       <div class="live-card" style="margin-bottom: 14px;">
@@ -1851,11 +1838,7 @@
             id="board-custom-textarea"
             class="textarea"
             maxlength="280"
-            placeholder="${
-              data.has_finished_live
-                ? 'Nova previsão (exibe data de criação)...'
-                : 'Escreva uma previsão (autor oculto)...'
-            }"
+            placeholder="${customPlaceholder}"
             required
           ></textarea>
           <div class="composer-footer">
@@ -1883,10 +1866,12 @@
                     formatBrDate(c.created_at)
                   )}</span>`
                 : '';
+              const authorLabel =
+                !anonymousVotes && c.author_name ? `Por ${c.author_name}` : 'Autor oculto';
               return `
                 <article class="board-card">
                   <div class="board-card-meta">
-                    <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} Autor oculto</span>
+                    <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} ${escapeHtml(authorLabel)}</span>
                     ${dateBadge}
                   </div>
                   <h3 class="board-card-title">“${escapeHtml(c.text)}”</h3>
