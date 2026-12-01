@@ -52,6 +52,63 @@
     }
   }
 
+  function toDateInputValue(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function endOfDayIso(dateStr) {
+    if (!dateStr) return null;
+    const [y, m, day] = String(dateStr).split('-').map(Number);
+    if (!y || !m || !day) return null;
+    const dt = new Date(y, m - 1, day, 23, 59, 59, 999);
+    return dt.toISOString();
+  }
+
+  function buildDeadlineBannerHtml(voteDeadline, deadlinePassed) {
+    if (!voteDeadline) return '';
+    const dateLabel = formatBrDate(voteDeadline);
+    if (deadlinePassed) {
+      return `<div class="deadline-banner is-closed">Prazo encerrado em ${escapeHtml(
+        dateLabel
+      )} — palpites já feitos estão travados 🔒</div>`;
+    }
+    return `<div class="deadline-banner">Você pode alterar seus palpites até ${escapeHtml(
+      dateLabel
+    )} (23:59)</div>`;
+  }
+
+  function buildHostDeadlineCardHtml(voteDeadline, deadlinePassed, formId) {
+    const val = toDateInputValue(voteDeadline);
+    const statusText = voteDeadline
+      ? deadlinePassed
+        ? `Prazo encerrado em ${formatBrDate(voteDeadline)} — votos já feitos estão travados.`
+        : `Alterações liberadas até ${formatBrDate(voteDeadline)} às 23:59.`
+      : 'Sem data limite definida — os amigos podem alterar palpites livremente.';
+    return `
+      <div class="live-card">
+        <h2>Prazo limite para alterar votos</h2>
+        <p class="live-card-sub">${escapeHtml(statusText)}</p>
+        <form class="deadline-form-row" data-deadline-form id="${formId}">
+          <input type="date" class="input" name="deadline_date" value="${escapeHtml(val)}" />
+          <div class="deadline-actions-row">
+            <button type="submit" class="btn btn-dark btn-sm">Salvar prazo</button>
+            ${
+              voteDeadline
+                ? `<button type="button" class="btn btn-secondary btn-sm" data-clear-deadline>Remover prazo</button>`
+                : ''
+            }
+          </div>
+        </form>
+      </div>
+    `;
+  }
+
   function parseBulkNames(raw) {
     return String(raw || '')
       .split(/[\n,;]+/)
@@ -372,6 +429,8 @@
       (data.my_custom_predictions || []).length,
       data.catalog?.relationship ?? 0,
       data.catalog?.pregnancy ?? 0,
+      data.group?.vote_deadline || '',
+      data.group?.deadline_passed ? '1' : '0',
     ].join('|');
   }
 
@@ -598,13 +657,19 @@
           </div>
         </div>
 
+        ${
+          member.is_host
+            ? buildHostDeadlineCardHtml(group.vote_deadline, group.deadline_passed, 'lobby-deadline-form')
+            : buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)
+        }
+
         ${hostSection}
       </div>
     `;
   }
 
   function buildVotingHtml(data) {
-    const { session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
+    const { group, session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
       return `<div class="empty-state"><h3>Carregando previsão...</h3></div>`;
     }
@@ -615,7 +680,8 @@
     const allDone = members.length > 0 && answered_count >= members.length;
 
     const isSkipped = Boolean(myVote && myVote.skipped);
-    const isLocked = Boolean(myVote && !myVote.skipped && myVote.choice);
+    const hasVoted = Boolean(myVote && !myVote.skipped && myVote.choice);
+    const isLocked = hasVoted && Boolean(group.deadline_passed);
     const disAttr = isLocked ? 'disabled' : '';
 
     let badgeLabel = '';
@@ -626,13 +692,13 @@
     if (item.type === 'relationship') {
       const sec = DB.RELATIONSHIP_SECTIONS[item.section];
       badgeLabel = `Relacionamento · ${sec?.label || item.section}`;
-      subtitle = 'Qual é o seu palpite? (voto definitivo)';
+      subtitle = 'Qual é o seu palpite secreto?';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
           ${(sec?.options || [])
             .map((opt) => {
-              const isSel = isLocked && myVote.choice === opt.value;
+              const isSel = hasVoted && myVote.choice === opt.value;
               const cls = isSel ? getChoiceSelectedClass('relationship', opt.value) : '';
               return `
                 <button
@@ -653,12 +719,12 @@
       `;
     } else if (item.type === 'pregnancy') {
       badgeLabel = 'Grávidas';
-      subtitle = 'Vai engravidar? (voto definitivo)';
+      subtitle = 'Vai engravidar?';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
           ${DB.PREGNANCY_OPTIONS.map((opt) => {
-            const isSel = isLocked && myVote.choice === opt.value;
+            const isSel = hasVoted && myVote.choice === opt.value;
             const cls = isSel ? getChoiceSelectedClass('pregnancy', opt.value) : '';
             return `
               <button
@@ -678,7 +744,7 @@
       `;
     } else if (item.type === 'world') {
       badgeLabel = `Brasil & Mundo · ${item.tag || 'Geral'}`;
-      subtitle = 'Dê seu palpite secreto (voto definitivo)';
+      subtitle = 'Dê seu palpite secreto';
       title = item.title;
 
       if (item.response_type === 'options') {
@@ -688,7 +754,7 @@
           <div class="${pairClass}">
             ${opts
               .map((opt) => {
-                const isSel = isLocked && myVote.choice === opt;
+                const isSel = hasVoted && myVote.choice === opt;
                 return `
                   <button
                     type="button"
@@ -707,7 +773,7 @@
           </div>
         `;
       } else {
-        const curVal = isLocked ? myVote.choice : '';
+        const curVal = hasVoted ? myVote.choice : '';
         controlsHtml = `
           <form class="world-open-form" id="live-open-vote-form" data-item-id="${item.id}">
             <input
@@ -720,15 +786,21 @@
               ${disAttr}
             />
             <button type="submit" class="btn btn-primary" ${disAttr}>
-              ${isLocked ? 'Palpite definitivo ✓' : 'Salvar palpite'}
+              ${isLocked ? 'Travado 🔒' : hasVoted ? 'Atualizar palpite' : 'Salvar palpite'}
             </button>
           </form>
         `;
       }
     }
 
+    const deadlineNote = group.vote_deadline
+      ? ` Você pode alterar até ${formatBrDate(group.vote_deadline)}.`
+      : ' Você ainda pode trocar sua escolha se quiser.';
+
     const savedNote = isLocked
-      ? `<div class="secret-saved-note">Palpite definitivo salvo! Ninguém vê sua resposta e ela não pode mais ser alterada.</div>`
+      ? `<div class="secret-saved-note">Prazo encerrado — palpite travado 🔒</div>`
+      : hasVoted
+      ? `<div class="secret-saved-note">Palpite secreto salvo!${deadlineNote}</div>`
       : isSkipped
       ? `<div class="secret-saved-note is-skipped">Você pulou este tema por enquanto — ainda pode votar depois na aba Votar.</div>`
       : '';
@@ -915,7 +987,7 @@
   }
 
   function buildCustomVoteHtml(data) {
-    const { session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
+    const { group, session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
       return `<div class="empty-state"><h3>Carregando previsão personalizada...</h3></div>`;
     }
@@ -926,12 +998,19 @@
     const allDone = members.length > 0 && answered_count >= members.length;
 
     const isSkipped = Boolean(myVote && myVote.skipped);
-    const isLocked = Boolean(myVote && !myVote.skipped && myVote.choice);
-    const curChoice = isLocked ? myVote.choice : null;
+    const hasVoted = Boolean(myVote && !myVote.skipped && myVote.choice);
+    const isLocked = hasVoted && Boolean(group.deadline_passed);
+    const curChoice = hasVoted ? myVote.choice : null;
     const disAttr = isLocked ? 'disabled' : '';
 
+    const deadlineNote = group.vote_deadline
+      ? ` Você pode alterar até ${formatBrDate(group.vote_deadline)}.`
+      : ' Você ainda pode trocar sua escolha se quiser.';
+
     const savedNote = isLocked
-      ? `<div class="secret-saved-note">Voto definitivo registrado! Não pode mais ser alterado.</div>`
+      ? `<div class="secret-saved-note">Prazo encerrado — voto travado 🔒</div>`
+      : hasVoted
+      ? `<div class="secret-saved-note">Voto secreto registrado!${deadlineNote}</div>`
       : isSkipped
       ? `<div class="secret-saved-note is-skipped">Você pulou esta previsão — ainda pode votar depois na aba Votar.</div>`
       : '';
@@ -980,7 +1059,7 @@
         </div>
 
         <article class="live-prompt-card">
-          <span class="live-prompt-subtitle">Você concorda? (voto definitivo)</span>
+          <span class="live-prompt-subtitle">Você concorda com essa previsão?</span>
           <h2 class="live-prompt-title">“${escapeHtml(item.text)}”</h2>
           ${
             item.created_after_live
@@ -1105,6 +1184,13 @@
     const data = state.boardData;
     if (!data) return;
 
+    const bannerEl = document.getElementById('board-deadline-banner');
+    if (bannerEl) {
+      bannerEl.innerHTML = buildDeadlineBannerHtml(data.vote_deadline, data.deadline_passed);
+    }
+
+    const deadlinePassed = Boolean(data.deadline_passed);
+
     const countPending = (arr) =>
       (arr || []).filter((i) => !(i.my_vote && !i.my_vote.skipped && i.my_vote.choice)).length;
 
@@ -1141,7 +1227,8 @@
       container.innerHTML = `<div class="board-stack">${items
         .map((p) => {
           const sec = DB.RELATIONSHIP_SECTIONS[p.section];
-          const isLocked = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          const hasVoted = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          const isLocked = hasVoted && deadlinePassed;
           return `
             <article class="board-card">
               <div class="board-card-head">
@@ -1154,22 +1241,24 @@
                       <span>Seu palpite: ${escapeHtml(
                         DB.getChoiceLabel('relationship', p.my_vote.choice, p.section)
                       )}</span>
-                      <span>Definitivo 🔒</span>
+                      <span>Travado 🔒</span>
                     </div>`
                   : `<div class="choice-pair">
                       ${(sec?.options || [])
-                        .map(
-                          (opt) => `
-                        <button
-                          type="button"
-                          class="choice-btn"
-                          data-board-vote="relationship"
-                          data-item-id="${p.id}"
-                          data-choice="${escapeHtml(opt.value)}"
-                        >
-                          ${escapeHtml(opt.label)}
-                        </button>`
-                        )
+                        .map((opt) => {
+                          const isSel = hasVoted && p.my_vote.choice === opt.value;
+                          const selCls = isSel ? getChoiceSelectedClass('relationship', opt.value) : '';
+                          return `
+                            <button
+                              type="button"
+                              class="choice-btn ${selCls}"
+                              data-board-vote="relationship"
+                              data-item-id="${p.id}"
+                              data-choice="${escapeHtml(opt.value)}"
+                            >
+                              ${escapeHtml(opt.label)}
+                            </button>`;
+                        })
                         .join('')}
                     </div>`
               }
@@ -1197,7 +1286,8 @@
 
       container.innerHTML = `<div class="board-stack">${items
         .map((p) => {
-          const isLocked = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          const hasVoted = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          const isLocked = hasVoted && deadlinePassed;
           return `
             <article class="board-card">
               <div class="board-card-head">
@@ -1209,21 +1299,23 @@
                       <span>Seu palpite: ${escapeHtml(
                         DB.getChoiceLabel('pregnancy', p.my_vote.choice)
                       )}</span>
-                      <span>Definitivo 🔒</span>
+                      <span>Travado 🔒</span>
                     </div>`
                   : `<div class="choice-pair">
-                      ${DB.PREGNANCY_OPTIONS.map(
-                        (opt) => `
-                        <button
-                          type="button"
-                          class="choice-btn"
-                          data-board-vote="pregnancy"
-                          data-item-id="${p.id}"
-                          data-choice="${escapeHtml(opt.value)}"
-                        >
-                          ${escapeHtml(opt.label)}
-                        </button>`
-                      ).join('')}
+                      ${DB.PREGNANCY_OPTIONS.map((opt) => {
+                        const isSel = hasVoted && p.my_vote.choice === opt.value;
+                        const selCls = isSel ? getChoiceSelectedClass('pregnancy', opt.value) : '';
+                        return `
+                          <button
+                            type="button"
+                            class="choice-btn ${selCls}"
+                            data-board-vote="pregnancy"
+                            data-item-id="${p.id}"
+                            data-choice="${escapeHtml(opt.value)}"
+                          >
+                            ${escapeHtml(opt.label)}
+                          </button>`;
+                      }).join('')}
                     </div>`
               }
             </article>
@@ -1262,39 +1354,42 @@
         tagBar +
         `<div class="board-stack">${filtered
           .map((t) => {
-            const isLocked = Boolean(t.my_vote && !t.my_vote.skipped && t.my_vote.choice);
+            const hasVoted = Boolean(t.my_vote && !t.my_vote.skipped && t.my_vote.choice);
+            const isLocked = hasVoted && deadlinePassed;
             let body = '';
             if (isLocked) {
               body = `<div class="locked-vote-banner">
                 <span>Seu palpite: ${escapeHtml(t.my_vote.choice)}</span>
-                <span>Definitivo 🔒</span>
+                <span>Travado 🔒</span>
               </div>`;
             } else if (t.response_type === 'options') {
               const opts = Array.isArray(t.options) ? t.options : [];
               const cls = opts.length === 2 ? 'choice-pair' : 'choice-stack';
               body = `<div class="${cls}">
                 ${opts
-                  .map(
-                    (opt) => `
-                  <button
-                    type="button"
-                    class="choice-btn"
-                    data-board-vote="world"
-                    data-item-id="${t.id}"
-                    data-choice="${escapeHtml(opt)}"
-                  >
-                    ${escapeHtml(opt)}
-                  </button>`
-                  )
+                  .map((opt) => {
+                    const isSel = hasVoted && t.my_vote.choice === opt;
+                    return `
+                      <button
+                        type="button"
+                        class="choice-btn ${isSel ? 'selected-coral' : ''}"
+                        data-board-vote="world"
+                        data-item-id="${t.id}"
+                        data-choice="${escapeHtml(opt)}"
+                      >
+                        ${escapeHtml(opt)}
+                      </button>`;
+                  })
                   .join('')}
               </div>`;
             } else {
+              const curVal = hasVoted ? t.my_vote.choice : '';
               body = `
                 <form class="world-open-form" data-board-open-id="${t.id}">
-                  <input type="text" class="input" name="answer" maxlength="240" placeholder="${escapeHtml(
-                    t.placeholder || 'Escreva seu palpite...'
-                  )}" required />
-                  <button type="submit" class="btn btn-primary">Salvar</button>
+                  <input type="text" class="input" name="answer" maxlength="240" value="${escapeHtml(
+                    curVal
+                  )}" placeholder="${escapeHtml(t.placeholder || 'Escreva seu palpite...')}" required />
+                  <button type="submit" class="btn btn-primary">${hasVoted ? 'Atualizar' : 'Salvar'}</button>
                 </form>
               `;
             }
@@ -1313,7 +1408,6 @@
       return;
     }
 
-    // Personalizadas (com criação pós-Live com data + votação Concordo/Discordo definitiva!)
     const customs = data.custom || [];
     const postLiveHint = data.has_finished_live
       ? 'Como o Live já aconteceu, novas previsões mostrarão a data de criação para toda a galera.'
@@ -1348,7 +1442,8 @@
         ? `<div class="empty-state"><h3>Nenhuma previsão personalizada ainda</h3><p>Seja o primeiro a mandar uma previsão acima!</p></div>`
         : `<div class="board-stack">${customs
             .map((c) => {
-              const isLocked = Boolean(c.my_vote && !c.my_vote.skipped && c.my_vote.choice);
+              const hasVoted = Boolean(c.my_vote && !c.my_vote.skipped && c.my_vote.choice);
+              const isLocked = hasVoted && deadlinePassed;
               const dateBadge = c.created_after_live
                 ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
                     formatBrDate(c.created_at)
@@ -1367,13 +1462,17 @@
                           <span>Seu voto: ${escapeHtml(
                             DB.getChoiceLabel('custom', c.my_vote.choice)
                           )}</span>
-                          <span>Definitivo 🔒</span>
+                          <span>Travado 🔒</span>
                         </div>`
                       : `<div class="choice-pair">
-                          <button type="button" class="choice-btn" data-board-vote="custom" data-item-id="${c.id}" data-choice="agree">
+                          <button type="button" class="choice-btn ${
+                            hasVoted && c.my_vote.choice === 'agree' ? 'selected-positive' : ''
+                          }" data-board-vote="custom" data-item-id="${c.id}" data-choice="agree">
                             Concordo
                           </button>
-                          <button type="button" class="choice-btn" data-board-vote="custom" data-item-id="${c.id}" data-choice="disagree">
+                          <button type="button" class="choice-btn ${
+                            hasVoted && c.my_vote.choice === 'disagree' ? 'selected-negative' : ''
+                          }" data-board-vote="custom" data-item-id="${c.id}" data-choice="disagree">
                             Discordo
                           </button>
                         </div>`
@@ -1574,11 +1673,15 @@
               .join('')}
           </div>`;
 
+    const grp = state.liveData?.group || {};
+
     container.innerHTML = `
       <div class="live-stack">
         <button type="button" class="btn btn-secondary" data-action="back-to-live-tab">
           ← Voltar para o Modo Live
         </button>
+
+        ${buildHostDeadlineCardHtml(grp.vote_deadline, grp.deadline_passed, 'people-deadline-form')}
 
         <div class="live-card">
           <h2>Relacionamento (${(data.relationship || []).length})</h2>
@@ -1815,7 +1918,7 @@
             choice: answer,
             skipped: false,
           });
-          showToast('Palpite definitivo salvo!', 'success');
+          showToast('Palpite secreto salvo!', 'success');
           await pollOnce(true);
         } catch (err) {
           showToast(err.message, 'error');
@@ -1932,7 +2035,7 @@
             choice,
             skipped: false,
           });
-          showToast('Palpite definitivo salvo!', 'success');
+          showToast('Palpite secreto salvo!', 'success');
           await pollOnce(true);
         } catch (err) {
           showToast(err.message, 'error');
@@ -1990,7 +2093,7 @@
           choice,
           skipped: false,
         });
-        showToast('Palpite definitivo salvo!', 'success');
+        showToast('Palpite secreto salvo!', 'success');
         await loadAndRenderBoard();
       } catch (err) {
         showToast(err.message, 'error');
@@ -2010,7 +2113,7 @@
             choice: answer,
             skipped: false,
           });
-          showToast('Palpite definitivo salvo!', 'success');
+          showToast('Palpite secreto salvo!', 'success');
           await loadAndRenderBoard();
         } catch (err) {
           showToast(err.message, 'error');
@@ -2144,6 +2247,44 @@
         } catch (err) {
           showToast(err.message, 'error');
         }
+      }
+    });
+
+    // --- Host Deadline Form & Clear (Lobby + Pessoas) ---
+    const workspaceEl = document.getElementById('workspace-view');
+
+    workspaceEl.addEventListener('submit', async (e) => {
+      const form = e.target.closest('form[data-deadline-form]');
+      if (!form) return;
+      e.preventDefault();
+      const dateStr = form.querySelector('input[name="deadline_date"]')?.value || '';
+      if (!dateStr) {
+        showToast('Selecione uma data limite.', 'error');
+        return;
+      }
+      const iso = endOfDayIso(dateStr);
+      try {
+        await DB.hostSetVoteDeadline(state.session.groupId, state.session.memberId, iso);
+        await pollOnce(true);
+        if (state.activeView === 'people') renderHostPeople();
+        showToast(`Prazo definido até ${formatBrDate(iso)}!`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    workspaceEl.addEventListener('click', async (e) => {
+      const clearBtn = e.target.closest('[data-clear-deadline]');
+      if (!clearBtn) return;
+      clearBtn.disabled = true;
+      try {
+        await DB.hostSetVoteDeadline(state.session.groupId, state.session.memberId, null);
+        await pollOnce(true);
+        if (state.activeView === 'people') renderHostPeople();
+        showToast('Prazo limite removido.', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+        clearBtn.disabled = false;
       }
     });
   }

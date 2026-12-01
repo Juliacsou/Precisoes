@@ -204,8 +204,9 @@
         <div id="panel-board" class="hidden">
           <div class="category-head">
             <h2>Votar &amp; Novas Previsões</h2>
-            <p>Vote no que ainda ficou pendente ou crie novas previsões. Depois de votar, o palpite é definitivo.</p>
+            <p>Vote no que ficou pendente, altere palpites antes do prazo limite ou crie novas previsões.</p>
           </div>
+          <div id="board-deadline-banner"></div>
           <div class="subfilter-bar" id="board-category-tabs" role="tablist" aria-label="Categorias para votar">
             <button type="button" class="subfilter-btn active" data-board-cat="relationship">Relacionamento</button>
             <button type="button" class="subfilter-btn" data-board-cat="pregnancy">Grávidas</button>
@@ -224,11 +225,11 @@
           <div id="summary-container"></div>
         </div>
 
-        <!-- PAINEL D: PESSOAS DO GRUPO (EXCLUSIVO DO HOST) -->
+        <!-- PAINEL D: PESSOAS & PRAZO DO GRUPO (EXCLUSIVO DO HOST) -->
         <div id="panel-people" class="hidden">
           <div class="category-head">
-            <h2>Pessoas do Grupo</h2>
-            <p>Cadastre os nomes de Relacionamento e Grávidas exclusivos desta sala. Você pode adicionar mais nomes a qualquer momento.</p>
+            <h2>Pessoas &amp; Prazo do Grupo</h2>
+            <p>Defina a data limite para alterações e gerencie os nomes de Relacionamento e Grávidas exclusivos desta sala.</p>
           </div>
           <div id="host-people-container"></div>
         </div>

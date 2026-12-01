@@ -280,6 +280,17 @@
     });
   }
 
+  async function hostSetVoteDeadline(groupId, memberId, deadlineIso = null) {
+    return sbFetch('rpc/host_set_vote_deadline', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_deadline: deadlineIso || null,
+      },
+    });
+  }
+
   async function hostListGroupPeople(groupId, memberId) {
     return sbFetch('rpc/host_list_group_people', {
       method: 'POST',
@@ -580,6 +591,7 @@
     submitGroupCustomPrediction,
     getMyGroupSummary,
     getGroupVotingBoard,
+    hostSetVoteDeadline,
     hostListGroupPeople,
     hostAddRelationshipPeople,
     hostDeleteRelationshipPerson,

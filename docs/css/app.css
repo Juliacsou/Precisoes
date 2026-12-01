@@ -1225,6 +1225,42 @@
   color: var(--ink-secondary);
 }
 
+/* Deadline Banner & Host Picker */
+.deadline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-gold-soft);
+  color: hsl(38, 60%, 24%);
+  border: 1px solid hsl(40, 45%, 82%);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.deadline-banner.is-closed {
+  background: var(--accent-wine-soft);
+  color: var(--accent-wine);
+  border-color: hsl(350, 45%, 84%);
+}
+
+.deadline-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deadline-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.deadline-actions-row .btn {
+  flex: 1;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-subtle);
