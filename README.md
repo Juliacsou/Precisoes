@@ -1,6 +1,6 @@
 # Previsões 2027 — Bolão entre Amigos
 
-Site completo para fazer previsões do ano entre amigos, com persistência em SQLite e área administrativa isolada em `/admin`.
+Site completo para fazer previsões do ano entre amigos, integrado ao **Supabase (PostgreSQL)** (com fallback local em SQLite caso as variáveis do Supabase não estejam configuradas) e área administrativa isolada em `/admin`.
 
 ## Funcionalidades
 
@@ -15,23 +15,31 @@ Site completo para fazer previsões do ano entre amigos, com persistência em SQ
 - **Outros (100% Anônimo)**: qualquer pessoa pode publicar uma previsão personalizada e os outros podem votar **Concordo**, **Discordo**, **Voto em branco** ou não votar — sem armazenar nem exibir quem criou ou quem votou.
 - **Área Admin (`/admin`)**:
   - Acessível **exclusivamente** pela URL `/admin` (sem nenhum link ou botão na home).
-  - Cadastro, edição e exclusão de nomes em **Relacionamento** e **Grávidas** (aceita um nome por linha ou vários separados por vírgula).
-  - Cadastro, edição e exclusão de temas em **Brasil e Mundo**, escolhendo o título do tema e se a resposta é **Opções** ou **Campo aberto**.
+  - Cadastro, edição e exclusão de nomes em **Relacionamento** e **Grávidas**.
+  - Cadastro e edição de temas em **Brasil e Mundo**, escolhendo o título e se a resposta é **Opções** ou **Campo aberto**.
   - Controle para abrir/encerrar votações, mostrar/ocultar resultados na home e moderar previsões anônimas.
 
-## Como executar
+## Configuração do Supabase
 
-Requisito: **Node.js 22+** (usa `node:sqlite` nativo, sem dependências externas).
+1. Abra o **SQL Editor** do seu projeto no Supabase e execute o conteúdo completo de [`supabase/schema.sql`](./supabase/schema.sql).
+2. Copie `.env.example` para `.env` e preencha com as credenciais do seu projeto:
+   - `SUPABASE_URL`
+   - `SUPABASE_SECRET_KEY` (ou `SUPABASE_SERVICE_ROLE_KEY`)
+3. **Nunca** faça commit do arquivo `.env` com chaves secretas (ele já está listado no `.gitignore`).
+
+## Como executar localmente
+
+Requisito: **Node.js 22+**.
 
 ```bash
 npm start
 ```
 
-- Site público: `http://localhost:3000/`
-- Área admin: `http://localhost:3000/admin`
+- Site público: `/`
+- Área admin: `/admin`
+- Diagnóstico do banco: `/api/health`
 
-### Variáveis de ambiente opcionais
+## Deploy (Vercel / Render / Railway)
 
-- `PORT`: porta do servidor (padrão: `3000`)
-- `DB_PATH`: caminho do arquivo SQLite (padrão: `./data/previsoes.db`)
-- `ADMIN_PASSWORD`: se definida, protege a rota `/admin` com senha
+- O projeto já inclui `vercel.json` + `api/index.js` para deploy direto na **Vercel** e `server.js` para **Render**, **Railway** ou VPS.
+- Configure as variáveis de ambiente `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (ou `SUPABASE_SERVICE_ROLE_KEY`) e, opcionalmente, `ADMIN_PASSWORD` no painel do provedor de hospedagem.
