@@ -1,0 +1,20 @@
+{
+  "name": "previsoes-2027",
+  "version": "1.0.0",
+  "description": "Site de previsões do ano 2027 entre amigos com categorias de Relacionamento, Grávidas, Brasil e Mundo e Outros (anônimo).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "keywords": [
+    "previsoes",
+    "2027",
+    "amigos",
+    "bolao"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Previsões 2027</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <header class="admin-header">
+    <div class="admin-container admin-header-inner">
+      <div class="admin-brand">
+        <span class="admin-brand-title">Previsões <span id="admin-year">2027</span></span>
+        <span class="admin-badge">Área Admin</span>
+      </div>
+      <div class="admin-header-actions">
+        <a href="/" target="_blank" rel="noopener noreferrer" class="admin-link-btn">
+          Abrir site público ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gate de senha (exibido apenas se ADMIN_PASSWORD estiver configurada no servidor) -->
+  <section class="auth-gate hidden" id="admin-auth-gate">
+    <div class="auth-box">
+      <h1>Acesso Administrativo</h1>
+      <p>Informe a senha configurada para gerenciar os cadastros e previsões.</p>
+      <form class="form-stack" id="admin-auth-form">
+        <div class="field">
+          <label for="admin-password-input">Senha</label>
+          <input
+            type="password"
+            id="admin-password-input"
+            class="input"
+            placeholder="Digite a senha de admin"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary">Entrar no painel</button>
+      </form>
+    </div>
+  </section>
+
+  <main class="admin-main hidden" id="admin-workspace">
+    <div class="admin-container">
+      <h1 class="sr-only">Painel Administrativo — Previsões 2027</h1>
+
+      <!-- Resumo rápido -->
+      <section class="stats-strip" aria-label="Resumo geral">
+        <div class="stat-card">
+          <div class="stat-label">Relacionamento</div>
+          <div class="stat-value" id="stat-relationship">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Grávidas</div>
+          <div class="stat-value" id="stat-pregnancy">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Brasil e Mundo</div>
+          <div class="stat-value" id="stat-world">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Outros (Anônimo)</div>
+          <div class="stat-value" id="stat-custom">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Participantes</div>
+          <div class="stat-value" id="stat-participants">0</div>
+        </div>
+      </section>
+
+      <!-- Navegação do Admin -->
+      <nav class="admin-tabs" aria-label="Seções administrativas" id="admin-tabs">
+        <button type="button" class="admin-tab active" data-tab="relationship" id="admin-tab-relationship">
+          Relacionamento
+        </button>
+        <button type="button" class="admin-tab" data-tab="pregnancy" id="admin-tab-pregnancy">
+          Grávidas
+        </button>
+        <button type="button" class="admin-tab" data-tab="world" id="admin-tab-world">
+          Brasil e Mundo
+        </button>
+        <button type="button" class="admin-tab" data-tab="manage" id="admin-tab-manage">
+          Participantes & Configurações
+        </button>
+      </nav>
+
+      <!-- TAB 1: Relacionamento -->
+      <section id="admin-panel-relationship" class="admin-panel">
+        <div class="panel-grid">
+          <div class="admin-card">
+            <h2>Cadastrar em Relacionamento</h2>
+            <p class="card-desc">
+              Escolha a seção e adicione um ou vários nomes de uma vez.
+            </p>
+            <form class="form-stack" id="add-relationship-form">
+              <div class="field">
+                <label for="rel-section-select">Seção</label>
+                <select id="rel-section-select" class="select" required>
+                  <option value="solteiros">Solteiros (Vai namorar / Vai ficar solteiro)</option>
+                  <option value="namorando">Namorando (Vai noivar / Vai terminar)</option>
+                  <option value="noivos">Noivos (Vai casar / Vai terminar)</option>
+                  <option value="casados">Casados (Vai ficar junto / Vai divorciar)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rel-names-input">Nome(s)</label>
+                <textarea
+                  id="rel-names-input"
+                  class="textarea"
+                  placeholder="Digite um nome por linha (ou separados por vírgula)&#10;Ex:&#10;Lucas&#10;Mariana&#10;Ana & Rafael"
+                  required
+                ></textarea>
+                <span class="field-hint">
+                  Dica: para casais, escreva “Nome 1 &amp; Nome 2”.
+                </span>
+              </div>
+              <button type="submit" class="btn btn-primary" id="rel-add-btn">
+                Adicionar à seção
+              </button>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h2>Nomes cadastrados</h2>
+            <p class="card-desc">
+              Edite o nome, troque a seção ou remova qualquer pessoa da lista.
+            </p>
+            <div id="admin-relationship-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Grávidas -->
+      <section id="admin-panel-pregnancy" class="admin-panel hidden">
+        <div class="panel-grid">
+          <div class="admin-card">
+            <h2>Cadastrar em Grávidas</h2>
+            <p class="card-desc">
+              Adicione os nomes que aparecerão para votar se vão ou não engravidar em 2027.
+            </p>
+            <form class="form-stack" id="add-pregnancy-form">
+              <div class="field">
+                <label for="preg-names-input">Nome(s)</label>
+                <textarea
+                  id="preg-names-input"
+                  class="textarea"
+                  placeholder="Digite um nome por linha (ou separados por vírgula)&#10;Ex:&#10;Beatriz&#10;Carla&#10;Patrícia"
+                  required
+                ></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" id="preg-add-btn">
+                Adicionar em Grávidas
+              </button>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h2>Lista de Grávidas</h2>
+            <p class="card-desc">
+              Nomes atualmente visíveis para votação na categoria Grávidas.
+            </p>
+            <div id="admin-pregnancy-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Brasil e Mundo -->
+      <section id="admin-panel-world" class="admin-panel hidden">
+        <div class="panel-grid">
+          <div class="admin-card">
+            <h2>Nova previsão — Brasil e Mundo</h2>
+            <p class="card-desc">
+              Defina o título do tema e escolha se os amigos respondem escolhendo opções ou escrevendo em campo aberto.
+            </p>
+            <form class="form-stack" id="add-world-form">
+              <div class="field">
+                <label for="world-title-input">Título do tema</label>
+                <input
+                  type="text"
+                  id="world-title-input"
+                  class="input"
+                  maxlength="180"
+                  placeholder="Ex: Valor do dólar no fim de 2027"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="world-tag-select">Assunto (opcional)</label>
+                <select id="world-tag-select" class="select">
+                  <option value="Geral">Geral</option>
+                  <option value="Esporte">Esporte</option>
+                  <option value="Economia">Economia</option>
+                  <option value="Celebridades">Celebridades</option>
+                  <option value="Política">Política</option>
+                  <option value="Mundo">Mundo</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Tipo de resposta</label>
+                <div class="segmented-control" role="group" aria-label="Tipo de resposta">
+                  <button
+                    type="button"
+                    class="segment-btn active"
+                    data-response-type="options"
+                    id="type-btn-options"
+                  >
+                    Opções
+                  </button>
+                  <button
+                    type="button"
+                    class="segment-btn"
+                    data-response-type="open"
+                    id="type-btn-open"
+                  >
+                    Campo aberto
+                  </button>
+                </div>
+              </div>
+
+              <!-- Config de Opções -->
+              <div class="field" id="world-options-config">
+                <label>Opções de resposta</label>
+                <div class="options-builder" id="world-options-builder"></div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="add-option-row-btn">
+                    + Adicionar opção
+                  </button>
+                </div>
+                <div class="preset-row">
+                  <button type="button" class="preset-chip" data-preset="sim-nao">
+                    Atalho: Sim / Não
+                  </button>
+                  <button type="button" class="preset-chip" data-preset="sim-nao-talvez">
+                    Atalho: Sim / Não / Talvez
+                  </button>
+                </div>
+              </div>
+
+              <!-- Config de Campo Aberto -->
+              <div class="field hidden" id="world-open-config">
+                <label for="world-placeholder-input">Texto de exemplo no campo (opcional)</label>
+                <input
+                  type="text"
+                  id="world-placeholder-input"
+                  class="input"
+                  maxlength="120"
+                  placeholder="Ex: Digite o valor em reais ou o time vencedor"
+                />
+              </div>
+
+              <button type="submit" class="btn btn-primary" id="world-add-btn">
+                Cadastrar tema
+              </button>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h2>Temas cadastrados</h2>
+            <p class="card-desc">
+              Todos os temas visíveis na categoria Brasil e Mundo.
+            </p>
+            <div id="admin-world-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Participantes, Configurações e Moderação -->
+      <section id="admin-panel-manage" class="admin-panel hidden">
+        <div class="settings-grid">
+          <div class="setting-row">
+            <div>
+              <strong>Votações abertas</strong>
+              <span>Permite que amigos enviem e alterem palpites.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-voting-open" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Mostrar resultados para a galera</strong>
+              <span>Exibe a aba “Resultados da Galera” no site público.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-show-results" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-grid">
+          <div class="admin-card">
+            <h2>Participantes inscritos</h2>
+            <p class="card-desc">
+              Acompanhe quem já se inscreveu e quantos palpites cada pessoa respondeu.
+            </p>
+            <div id="admin-participants-list"></div>
+          </div>
+
+          <div class="admin-card">
+            <h2>Moderação — Outros (Anônimo)</h2>
+            <p class="card-desc">
+              Previsões personalizadas enviadas pela galera. Por privacidade, nenhum autor ou votante é registrado.
+            </p>
+            <div id="admin-custom-list"></div>
+          </div>
+        </div>
+
+        <div class="danger-zone">
+          <div>
+            <h3>Começar do zero</h3>
+            <p>
+              Remove todos os nomes de exemplo, temas, participantes e votos para iniciar sua lista limpa.
+            </p>
+          </div>
+          <button type="button" class="btn btn-danger-soft" id="clear-all-btn">
+            Limpar todos os dados
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal de Edição -->
+  <div class="modal-backdrop hidden" id="edit-modal">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+      <div class="modal-header">
+        <h2 id="edit-modal-title">Editar</h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="edit-modal-close">Fechar</button>
+      </div>
+      <form id="edit-modal-form" class="form-stack">
+        <div id="edit-modal-body" class="form-stack"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="edit-modal-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
