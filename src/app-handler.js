@@ -6,7 +6,7 @@ const { URL } = require('node:url');
 
 const { handleApi } = require('./api');
 
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const DOCS_DIR = path.join(__dirname, '..', 'docs');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -53,26 +53,22 @@ async function appHandler(req, res) {
     return;
   }
 
-  // Home pública
   if (pathname === '/' || pathname === '/index.html') {
-    return serveFile(res, path.join(PUBLIC_DIR, 'index.html'));
+    return serveFile(res, path.join(DOCS_DIR, 'index.html'));
   }
 
-  // Área admin acessível exclusivamente por /admin
-  if (pathname === '/admin' || pathname === '/admin/') {
-    return serveFile(res, path.join(PUBLIC_DIR, 'admin.html'));
-  }
-
-  // Bloqueia acesso direto a /admin.html para manter /admin como rota única
-  if (pathname === '/admin.html') {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Página não encontrada.');
+  if (pathname === '/admin') {
+    res.writeHead(301, { Location: '/admin/' });
+    res.end();
     return;
   }
 
-  // Arquivos estáticos seguros
-  const resolved = path.resolve(PUBLIC_DIR, `.${pathname}`);
-  if (!resolved.startsWith(PUBLIC_DIR + path.sep)) {
+  if (pathname === '/admin/' || pathname === '/admin/index.html') {
+    return serveFile(res, path.join(DOCS_DIR, 'admin', 'index.html'));
+  }
+
+  const resolved = path.resolve(DOCS_DIR, `.${pathname}`);
+  if (!resolved.startsWith(DOCS_DIR + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Acesso negado.');
     return;

@@ -3,12 +3,16 @@
 
   const STORAGE_PARTICIPANT_KEY = 'previsoes_participant_id';
   const STORAGE_ANON_TOKEN_KEY = 'previsoes_anon_token';
-
   const SECTION_ORDER = ['solteiros', 'namorando', 'noivos', 'casados'];
+
+  const DB = window.PrevisoesDB;
 
   const state = {
     settings: { year: '2027', show_results: true, voting_open: true },
-    meta: { relationship_sections: {}, pregnancy_options: [] },
+    meta: {
+      relationship_sections: DB.RELATIONSHIP_SECTIONS,
+      pregnancy_options: DB.PREGNANCY_OPTIONS,
+    },
     participantsCount: 0,
     participant: null,
     myVotes: { relationship: {}, pregnancy: {}, world: {} },
@@ -18,7 +22,6 @@
     customPredictions: [],
     activeTab: 'relationship',
     relationshipFilter: 'all',
-    resultsData: null,
   };
 
   function getOrCreateAnonToken() {
@@ -56,36 +59,14 @@
       el.style.transform = 'translateY(6px)';
       el.style.transition = 'opacity 180ms ease, transform 180ms ease';
       setTimeout(() => el.remove(), 200);
-    }, 2600);
-  }
-
-  async function apiFetch(url, options = {}, { anonymousOnly = false } = {}) {
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    };
-
-    if (anonymousOnly) {
-      headers['X-Anon-Token'] = getOrCreateAnonToken();
-    } else {
-      const pid = localStorage.getItem(STORAGE_PARTICIPANT_KEY);
-      if (pid) headers['X-Participant-Id'] = pid;
-      headers['X-Anon-Token'] = getOrCreateAnonToken();
-    }
-
-    const res = await fetch(url, {
-      ...options,
-      headers,
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error || 'Ocorreu um erro ao comunicar com o servidor.');
-    }
-    return data;
+    }, 2800);
   }
 
   async function loadBootstrap() {
-    const data = await apiFetch('/api/bootstrap');
+    const pid = localStorage.getItem(STORAGE_PARTICIPANT_KEY);
+    const anonToken = getOrCreateAnonToken();
+    const data = await DB.getBootstrap(pid, anonToken);
+
     state.settings = data.settings;
     state.meta = data.meta;
     state.participantsCount = data.participants_count || 0;
@@ -529,8 +510,7 @@
     const container = document.getElementById('results-container');
     container.innerHTML = `<div class="empty-state"><p>Carregando resultados da galera...</p></div>`;
     try {
-      const data = await apiFetch('/api/results');
-      state.resultsData = data;
+      const data = await DB.getAggregatedResults();
       renderResults(data);
     } catch (err) {
       container.innerHTML = `
@@ -555,7 +535,6 @@
     const container = document.getElementById('results-container');
     let html = '';
 
-    // 1. Relacionamento
     if (data.relationship.length > 0) {
       html += `<section class="results-block"><h3 class="results-block-title">Relacionamento</h3><div class="result-grid">`;
       for (const item of data.relationship) {
@@ -593,7 +572,6 @@
       html += `</div></section>`;
     }
 
-    // 2. Grávidas
     if (data.pregnancy.length > 0) {
       html += `<section class="results-block"><h3 class="results-block-title">Grávidas</h3><div class="result-grid">`;
       for (const item of data.pregnancy) {
@@ -630,7 +608,6 @@
       html += `</div></section>`;
     }
 
-    // 3. Brasil e Mundo
     if (data.world.length > 0) {
       html += `<section class="results-block"><h3 class="results-block-title">Brasil e Mundo</h3><div class="result-grid">`;
       for (const topic of data.world) {
@@ -681,7 +658,6 @@
       html += `</div></section>`;
     }
 
-    // 4. Outros (100% Anônimo — apenas totais)
     if (data.custom.length > 0) {
       html += `<section class="results-block"><h3 class="results-block-title">Outros (Anônimo)</h3><div class="result-grid">`;
       for (const pred of data.custom) {
@@ -726,10 +702,7 @@
     container.innerHTML = html;
   }
 
-  // --- Event Handlers ---
-
   function bindEvents() {
-    // Registration form
     const regForm = document.getElementById('register-form');
     regForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -744,10 +717,7 @@
 
       btn.disabled = true;
       try {
-        const res = await apiFetch('/api/participants', {
-          method: 'POST',
-          body: JSON.stringify({ name }),
-        });
+        const res = await DB.registerOrGetParticipant(name);
         localStorage.setItem(STORAGE_PARTICIPANT_KEY, String(res.participant.id));
         state.participant = res.participant;
         state.myVotes = res.my_votes;
@@ -767,7 +737,6 @@
       }
     });
 
-    // Switch user
     document.getElementById('switch-user-btn').addEventListener('click', () => {
       localStorage.removeItem(STORAGE_PARTICIPANT_KEY);
       state.participant = null;
@@ -776,7 +745,6 @@
       document.getElementById('participant-name-input').focus();
     });
 
-    // Category tabs
     document.getElementById('category-nav').addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-tab');
       if (!btn) return;
@@ -784,7 +752,6 @@
       renderActiveTab();
     });
 
-    // Relationship subfilters
     document.getElementById('relationship-subfilters').addEventListener('click', (e) => {
       const btn = e.target.closest('.subfilter-btn');
       if (!btn) return;
@@ -792,14 +759,12 @@
       renderRelationship();
     });
 
-    // Custom prediction character counter
     const customInput = document.getElementById('custom-prediction-input');
     const charCount = document.getElementById('custom-char-count');
     customInput.addEventListener('input', () => {
       charCount.textContent = `${customInput.value.length} / 280`;
     });
 
-    // Submit anonymous custom prediction (strictly anonymousOnly: true!)
     document.getElementById('custom-prediction-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = customInput.value.trim();
@@ -812,15 +777,8 @@
       const submitBtn = document.getElementById('custom-submit-btn');
       submitBtn.disabled = true;
       try {
-        const res = await apiFetch(
-          '/api/custom-predictions',
-          {
-            method: 'POST',
-            body: JSON.stringify({ text }),
-          },
-          { anonymousOnly: true }
-        );
-        state.customPredictions.unshift(res.prediction);
+        const created = await DB.createCustomPrediction(text);
+        state.customPredictions.unshift(created);
         customInput.value = '';
         charCount.textContent = '0 / 280';
         updateProgressAndBadges();
@@ -833,7 +791,6 @@
       }
     });
 
-    // Delegated clicks for voting across Relationship, Pregnancy, World options, and Custom
     document.getElementById('workspace-view').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -847,10 +804,7 @@
         updateProgressAndBadges();
         renderRelationship();
         try {
-          await apiFetch('/api/votes/relationship', {
-            method: 'POST',
-            body: JSON.stringify({ person_id: personId, choice }),
-          });
+          await DB.voteRelationship(state.participant.id, personId, choice);
         } catch (err) {
           if (prev) state.myVotes.relationship[personId] = prev;
           else delete state.myVotes.relationship[personId];
@@ -868,10 +822,7 @@
         updateProgressAndBadges();
         renderPregnancy();
         try {
-          await apiFetch('/api/votes/pregnancy', {
-            method: 'POST',
-            body: JSON.stringify({ person_id: personId, choice }),
-          });
+          await DB.votePregnancy(state.participant.id, personId, choice);
         } catch (err) {
           if (prev) state.myVotes.pregnancy[personId] = prev;
           else delete state.myVotes.pregnancy[personId];
@@ -889,10 +840,7 @@
         updateProgressAndBadges();
         renderWorld();
         try {
-          await apiFetch('/api/votes/world', {
-            method: 'POST',
-            body: JSON.stringify({ topic_id: topicId, answer }),
-          });
+          await DB.voteWorldTopic(state.participant.id, topicId, answer);
         } catch (err) {
           if (prev) state.myVotes.world[topicId] = prev;
           else delete state.myVotes.world[topicId];
@@ -908,18 +856,9 @@
         const item = state.customPredictions.find((p) => p.id === predictionId);
         if (!item) return;
 
-        // Clicar no botão já ativo remove o voto (deixa sem votar)
         const nextVote = item.my_vote === clickedVote ? null : clickedVote;
-
         try {
-          const res = await apiFetch(
-            `/api/custom-predictions/${predictionId}/vote`,
-            {
-              method: 'POST',
-              body: JSON.stringify({ vote: nextVote }),
-            },
-            { anonymousOnly: true }
-          );
+          const res = await DB.voteCustomPrediction(predictionId, getOrCreateAnonToken(), nextVote);
           item.my_vote = res.my_vote;
           item.counts = res.counts;
           renderCustom();
@@ -929,7 +868,6 @@
       }
     });
 
-    // Delegated submit for open-text World predictions
     document.getElementById('world-container').addEventListener('submit', async (e) => {
       const form = e.target.closest('form[data-action="vote-world-open"]');
       if (!form) return;
@@ -939,15 +877,12 @@
       const answer = input.value.trim();
 
       try {
-        const res = await apiFetch('/api/votes/world', {
-          method: 'POST',
-          body: JSON.stringify({ topic_id: topicId, answer }),
-        });
-        if (res.vote.cleared) {
+        const res = await DB.voteWorldTopic(state.participant.id, topicId, answer);
+        if (res.cleared) {
           delete state.myVotes.world[topicId];
           showToast('Palpite removido.');
         } else {
-          state.myVotes.world[topicId] = res.vote.answer;
+          state.myVotes.world[topicId] = res.answer;
           showToast('Palpite salvo!', 'success');
         }
         updateProgressAndBadges();
@@ -960,6 +895,8 @@
 
   bindEvents();
   loadBootstrap().catch((err) => {
-    showToast(err.message || 'Erro ao carregar o site.', 'error');
+    const countEl = document.getElementById('hero-participants-count');
+    if (countEl) countEl.textContent = 'Aguardando configuração do Supabase';
+    showToast(err.message || 'Erro ao carregar os dados.', 'error');
   });
 })();

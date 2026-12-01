@@ -11,8 +11,8 @@
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/css/tokens.css" />
-  <link rel="stylesheet" href="/css/admin.css" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
 </head>
 <body>
   <header class="admin-header">
@@ -22,35 +22,14 @@
         <span class="admin-badge">Área Admin</span>
       </div>
       <div class="admin-header-actions">
-        <a href="/" target="_blank" rel="noopener noreferrer" class="admin-link-btn">
+        <a href="../" target="_blank" rel="noopener noreferrer" class="admin-link-btn">
           Abrir site público ↗
         </a>
       </div>
     </div>
   </header>
 
-  <!-- Gate de senha (exibido apenas se ADMIN_PASSWORD estiver configurada no servidor) -->
-  <section class="auth-gate hidden" id="admin-auth-gate">
-    <div class="auth-box">
-      <h1>Acesso Administrativo</h1>
-      <p>Informe a senha configurada para gerenciar os cadastros e previsões.</p>
-      <form class="form-stack" id="admin-auth-form">
-        <div class="field">
-          <label for="admin-password-input">Senha</label>
-          <input
-            type="password"
-            id="admin-password-input"
-            class="input"
-            placeholder="Digite a senha de admin"
-            required
-          />
-        </div>
-        <button type="submit" class="btn btn-primary">Entrar no painel</button>
-      </form>
-    </div>
-  </section>
-
-  <main class="admin-main hidden" id="admin-workspace">
+  <main class="admin-main" id="admin-workspace">
     <div class="admin-container">
       <h1 class="sr-only">Painel Administrativo — Previsões 2027</h1>
 
@@ -354,6 +333,7 @@
 
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="/js/admin.js"></script>
+  <script src="../js/supabase-db.js"></script>
+  <script src="../js/admin.js"></script>
 </body>
 </html>

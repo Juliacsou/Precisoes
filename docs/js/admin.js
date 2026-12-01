@@ -1,12 +1,12 @@
 (() => {
   'use strict';
 
-  const SESSION_PW_KEY = 'previsoes_admin_password';
   const SECTION_ORDER = ['solteiros', 'namorando', 'noivos', 'casados'];
+  const DB = window.PrevisoesDB;
 
   const state = {
     settings: { year: '2027', show_results: true, voting_open: true },
-    meta: { relationship_sections: {} },
+    meta: { relationship_sections: DB.RELATIONSHIP_SECTIONS },
     relationshipPeople: [],
     pregnancyPeople: [],
     worldTopics: [],
@@ -37,7 +37,7 @@
       el.style.transform = 'translateY(6px)';
       el.style.transition = 'opacity 180ms ease, transform 180ms ease';
       setTimeout(() => el.remove(), 200);
-    }, 2600);
+    }, 2800);
   }
 
   function parseBulkNames(raw) {
@@ -47,41 +47,8 @@
       .filter(Boolean);
   }
 
-  async function adminFetch(url, options = {}) {
-    const pw = sessionStorage.getItem(SESSION_PW_KEY) || '';
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(pw ? { 'X-Admin-Password': pw } : {}),
-      ...(options.headers || {}),
-    };
-    const res = await fetch(url, { ...options, headers });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw Object.assign(new Error(data.error || 'Erro ao comunicar com o servidor.'), {
-        status: res.status,
-      });
-    }
-    return data;
-  }
-
-  async function initAdmin() {
-    try {
-      const auth = await adminFetch('/api/admin/auth-status');
-      if (auth.password_required && !auth.authenticated) {
-        document.getElementById('admin-auth-gate').classList.remove('hidden');
-        document.getElementById('admin-workspace').classList.add('hidden');
-        return;
-      }
-      document.getElementById('admin-auth-gate').classList.add('hidden');
-      document.getElementById('admin-workspace').classList.remove('hidden');
-      await loadAdminState();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  }
-
   async function loadAdminState() {
-    const data = await adminFetch('/api/admin/state');
+    const data = await DB.getAdminState();
     state.settings = data.settings;
     state.meta = data.meta;
     state.relationshipPeople = data.relationship_people || [];
@@ -302,8 +269,6 @@
     `;
   }
 
-  // --- Dynamic Options Builder for Brasil e Mundo ---
-
   function setWorldResponseType(type) {
     state.worldResponseType = type;
     document.getElementById('type-btn-options').classList.toggle('active', type === 'options');
@@ -342,8 +307,6 @@
       .filter(Boolean);
   }
 
-  // --- Edit Modal ---
-
   function openEditModal(title, bodyHtml, context) {
     state.editingContext = context;
     document.getElementById('edit-modal-title').textContent = title;
@@ -357,30 +320,7 @@
     document.getElementById('edit-modal-body').innerHTML = '';
   }
 
-  // --- Event Binding ---
-
   function bindEvents() {
-    // Auth form
-    document.getElementById('admin-auth-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pw = document.getElementById('admin-password-input').value;
-      sessionStorage.setItem(SESSION_PW_KEY, pw);
-      try {
-        const auth = await adminFetch('/api/admin/auth-status');
-        if (!auth.authenticated) {
-          sessionStorage.removeItem(SESSION_PW_KEY);
-          showToast('Senha incorreta.', 'error');
-          return;
-        }
-        document.getElementById('admin-auth-gate').classList.add('hidden');
-        document.getElementById('admin-workspace').classList.remove('hidden');
-        await loadAdminState();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-
-    // Tabs
     document.getElementById('admin-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.admin-tab');
       if (!btn) return;
@@ -388,7 +328,6 @@
       renderActiveTab();
     });
 
-    // Add Relationship people
     document.getElementById('add-relationship-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const section = document.getElementById('rel-section-select').value;
@@ -400,16 +339,13 @@
       }
 
       try {
-        const res = await adminFetch('/api/admin/relationship', {
-          method: 'POST',
-          body: JSON.stringify({ section, names }),
-        });
+        const inserted = await DB.addRelationshipPeople(names, section);
         textarea.value = '';
         await loadAdminState();
         showToast(
-          res.inserted.length === 1
+          inserted.length === 1
             ? 'Nome adicionado em Relacionamento!'
-            : `${res.inserted.length} nomes adicionados em Relacionamento!`,
+            : `${inserted.length} nomes adicionados em Relacionamento!`,
           'success'
         );
       } catch (err) {
@@ -417,7 +353,6 @@
       }
     });
 
-    // Add Pregnancy people
     document.getElementById('add-pregnancy-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const textarea = document.getElementById('preg-names-input');
@@ -428,16 +363,13 @@
       }
 
       try {
-        const res = await adminFetch('/api/admin/pregnancy', {
-          method: 'POST',
-          body: JSON.stringify({ names }),
-        });
+        const inserted = await DB.addPregnancyPeople(names);
         textarea.value = '';
         await loadAdminState();
         showToast(
-          res.inserted.length === 1
+          inserted.length === 1
             ? 'Nome adicionado em Grávidas!'
-            : `${res.inserted.length} nomes adicionados em Grávidas!`,
+            : `${inserted.length} nomes adicionados em Grávidas!`,
           'success'
         );
       } catch (err) {
@@ -445,7 +377,6 @@
       }
     });
 
-    // Brasil e Mundo response type toggle
     document.getElementById('type-btn-options').addEventListener('click', () => {
       setWorldResponseType('options');
     });
@@ -453,7 +384,6 @@
       setWorldResponseType('open');
     });
 
-    // Dynamic option rows
     const builder = document.getElementById('world-options-builder');
     document.getElementById('add-option-row-btn').addEventListener('click', () => {
       appendOptionRow(builder, '');
@@ -481,25 +411,19 @@
       });
     });
 
-    // Add Brasil e Mundo topic
     document.getElementById('add-world-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const titleInput = document.getElementById('world-title-input');
       const tagSelect = document.getElementById('world-tag-select');
       const placeholderInput = document.getElementById('world-placeholder-input');
 
-      const payload = {
-        title: titleInput.value.trim(),
-        tag: tagSelect.value,
-        response_type: state.worldResponseType,
-        options: state.worldResponseType === 'options' ? readOptionsFromBuilder(builder) : [],
-        placeholder: state.worldResponseType === 'open' ? placeholderInput.value.trim() : '',
-      };
-
       try {
-        await adminFetch('/api/admin/world', {
-          method: 'POST',
-          body: JSON.stringify(payload),
+        await DB.createWorldTopic({
+          title: titleInput.value.trim(),
+          tag: tagSelect.value,
+          response_type: state.worldResponseType,
+          options: state.worldResponseType === 'options' ? readOptionsFromBuilder(builder) : [],
+          placeholder: state.worldResponseType === 'open' ? placeholderInput.value.trim() : '',
         });
         titleInput.value = '';
         placeholderInput.value = '';
@@ -511,13 +435,9 @@
       }
     });
 
-    // Settings switches
     document.getElementById('toggle-voting-open').addEventListener('change', async (e) => {
       try {
-        await adminFetch('/api/admin/settings', {
-          method: 'PUT',
-          body: JSON.stringify({ voting_open: e.target.checked }),
-        });
+        await DB.setSetting('voting_open', e.target.checked ? 'true' : 'false');
         state.settings.voting_open = e.target.checked;
         showToast(e.target.checked ? 'Votações abertas.' : 'Votações encerradas.', 'success');
       } catch (err) {
@@ -528,10 +448,7 @@
 
     document.getElementById('toggle-show-results').addEventListener('change', async (e) => {
       try {
-        await adminFetch('/api/admin/settings', {
-          method: 'PUT',
-          body: JSON.stringify({ show_results: e.target.checked }),
-        });
+        await DB.setSetting('show_results', e.target.checked ? 'true' : 'false');
         state.settings.show_results = e.target.checked;
         showToast(
           e.target.checked ? 'Resultados visíveis para a galera.' : 'Resultados ocultos na home.',
@@ -543,14 +460,13 @@
       }
     });
 
-    // Clear all data
     document.getElementById('clear-all-btn').addEventListener('click', async () => {
       const ok = window.confirm(
         'Tem certeza? Isso apagará todos os nomes cadastrados, temas, participantes e votos.'
       );
       if (!ok) return;
       try {
-        await adminFetch('/api/admin/clear-all', { method: 'POST' });
+        await DB.clearAllData();
         await loadAdminState();
         showToast('Todos os dados foram limpos.', 'success');
       } catch (err) {
@@ -558,7 +474,6 @@
       }
     });
 
-    // Delegated item actions (edit & delete)
     document.getElementById('admin-workspace').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -568,7 +483,7 @@
       try {
         if (action === 'delete-rel') {
           if (!window.confirm('Remover esta pessoa de Relacionamento?')) return;
-          await adminFetch(`/api/admin/relationship/${id}`, { method: 'DELETE' });
+          await DB.deleteRelationshipPerson(id);
           await loadAdminState();
           showToast('Removido de Relacionamento.');
         }
@@ -602,7 +517,7 @@
 
         if (action === 'delete-preg') {
           if (!window.confirm('Remover este nome de Grávidas?')) return;
-          await adminFetch(`/api/admin/pregnancy/${id}`, { method: 'DELETE' });
+          await DB.deletePregnancyPerson(id);
           await loadAdminState();
           showToast('Removido de Grávidas.');
         }
@@ -624,7 +539,7 @@
 
         if (action === 'delete-world') {
           if (!window.confirm('Excluir este tema de Brasil e Mundo?')) return;
-          await adminFetch(`/api/admin/world/${id}`, { method: 'DELETE' });
+          await DB.deleteWorldTopic(id);
           await loadAdminState();
           showToast('Tema excluído.');
         }
@@ -685,14 +600,14 @@
 
         if (action === 'delete-participant') {
           if (!window.confirm('Remover este participante e todos os seus votos?')) return;
-          await adminFetch(`/api/admin/participants/${id}`, { method: 'DELETE' });
+          await DB.deleteParticipant(id);
           await loadAdminState();
           showToast('Participante removido.');
         }
 
         if (action === 'delete-custom') {
           if (!window.confirm('Excluir esta previsão anônima?')) return;
-          await adminFetch(`/api/admin/custom/${id}`, { method: 'DELETE' });
+          await DB.deleteCustomPrediction(id);
           await loadAdminState();
           showToast('Previsão anônima excluída.');
         }
@@ -701,7 +616,6 @@
       }
     });
 
-    // Modal close & save
     document.getElementById('edit-modal-close').addEventListener('click', closeEditModal);
     document.getElementById('edit-modal-cancel').addEventListener('click', closeEditModal);
     document.getElementById('edit-modal').addEventListener('click', (e) => {
@@ -715,19 +629,13 @@
 
       try {
         if (ctx.type === 'relationship') {
-          await adminFetch(`/api/admin/relationship/${ctx.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({
-              name: document.getElementById('edit-rel-name').value.trim(),
-              section: document.getElementById('edit-rel-section').value,
-            }),
+          await DB.updateRelationshipPerson(ctx.id, {
+            name: document.getElementById('edit-rel-name').value.trim(),
+            section: document.getElementById('edit-rel-section').value,
           });
         } else if (ctx.type === 'pregnancy') {
-          await adminFetch(`/api/admin/pregnancy/${ctx.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({
-              name: document.getElementById('edit-preg-name').value.trim(),
-            }),
+          await DB.updatePregnancyPerson(ctx.id, {
+            name: document.getElementById('edit-preg-name').value.trim(),
           });
         } else if (ctx.type === 'world') {
           const response_type = document.getElementById('edit-world-type').value;
@@ -739,18 +647,15 @@
                   .map((s) => s.trim())
                   .filter(Boolean)
               : [];
-          await adminFetch(`/api/admin/world/${ctx.id}`, {
-            method: 'PUT',
-            body: JSON.stringify({
-              title: document.getElementById('edit-world-title').value.trim(),
-              tag: document.getElementById('edit-world-tag').value,
-              response_type,
-              options,
-              placeholder:
-                response_type === 'open'
-                  ? document.getElementById('edit-world-placeholder').value.trim()
-                  : '',
-            }),
+          await DB.updateWorldTopic(ctx.id, {
+            title: document.getElementById('edit-world-title').value.trim(),
+            tag: document.getElementById('edit-world-tag').value,
+            response_type,
+            options,
+            placeholder:
+              response_type === 'open'
+                ? document.getElementById('edit-world-placeholder').value.trim()
+                : '',
           });
         }
 
@@ -765,5 +670,7 @@
 
   resetOptionsBuilder(['', '']);
   bindEvents();
-  initAdmin();
+  loadAdminState().catch((err) => {
+    showToast(err.message || 'Erro ao carregar painel admin.', 'error');
+  });
 })();
