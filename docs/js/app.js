@@ -109,6 +109,288 @@
     `;
   }
 
+  function buildVisibilityBannerHtml(anonymousVotes) {
+    if (anonymousVotes) {
+      return `<div class="visibility-banner is-anon">🔒 Respostas anônimas ativadas — resultados mostram apenas a quantidade de votos.</div>`;
+    }
+    return `<div class="visibility-banner is-open">👀 Votos abertos — resultados mostram quem votou em cada opção.</div>`;
+  }
+
+  function buildHostAnonymousCardHtml(anonymousVotes) {
+    const isAnon = Boolean(anonymousVotes);
+    return `
+      <div class="live-card">
+        <div class="mode-toggle-row">
+          <div class="mode-toggle-copy">
+            <span class="mode-toggle-badge ${isAnon ? 'is-anon' : 'is-open'}">
+              ${isAnon ? '🔒 Anônimo ativado' : '👀 Votos abertos'}
+            </span>
+            <h2>Respostas anônimas</h2>
+            <p class="live-card-sub" style="margin-bottom: 0;">
+              ${
+                isAnon
+                  ? 'Ao encerrar cada tema no Live, mostra apenas quantos votos teve cada opção (sem revelar nomes).'
+                  : 'Mostra o nome de quem votou em cada opção ao encerrar cada tema no Live e deixa os votos expostos depois do Live.'
+              }
+            </p>
+          </div>
+          <button
+            type="button"
+            class="switch-btn"
+            role="switch"
+            aria-checked="${isAnon ? 'true' : 'false'}"
+            aria-label="Alternar respostas anônimas"
+            data-toggle-anonymous
+          >
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function formatVotesWord(count) {
+    return count === 1 ? '1 voto' : `${count} votos`;
+  }
+
+  function formatCustomCountText(choice, count) {
+    if (choice === 'agree') {
+      return count === 1 ? '1 pessoa concorda' : `${count} pessoas concordam`;
+    }
+    if (choice === 'disagree') {
+      return count === 1 ? '1 pessoa discorda' : `${count} pessoas discordam`;
+    }
+    return `${DB.getChoiceLabel('custom', choice)}: ${formatVotesWord(count)}`;
+  }
+
+  function getOptionBarClass(itemType, choiceVal) {
+    if (itemType === 'relationship') {
+      if (['vai_namorar', 'vai_noivar', 'vai_casar', 'vai_ficar_junto'].includes(choiceVal)) {
+        return 'is-positive';
+      }
+      if (['vai_terminar', 'vai_divorciar'].includes(choiceVal)) return 'is-negative';
+    }
+    if (itemType === 'custom') {
+      if (choiceVal === 'agree') return 'is-positive';
+      if (choiceVal === 'disagree') return 'is-negative';
+    }
+    return '';
+  }
+
+  function buildNormalizedRows(itemType, item, results) {
+    const breakdown = Array.isArray(results?.breakdown) ? results.breakdown : [];
+    const byKey = new Map();
+    breakdown.forEach((b) => {
+      const k = String(b.choice || '').trim().toLowerCase();
+      if (k) byKey.set(k, b);
+    });
+
+    let fixedOpts = null;
+    if (itemType === 'relationship') {
+      fixedOpts = (DB.RELATIONSHIP_SECTIONS[item.section]?.options || []).map((o) => ({
+        value: o.value,
+        label: o.label,
+      }));
+    } else if (itemType === 'pregnancy') {
+      fixedOpts = DB.PREGNANCY_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
+    } else if (itemType === 'world' && item.response_type === 'options') {
+      fixedOpts = (Array.isArray(item.options) ? item.options : []).map((opt) => ({
+        value: opt,
+        label: opt,
+      }));
+    } else if (itemType === 'custom') {
+      fixedOpts = [
+        { value: 'agree', label: 'Concordo' },
+        { value: 'disagree', label: 'Discordo' },
+      ];
+    }
+
+    if (fixedOpts) {
+      const usedKeys = new Set();
+      const rows = fixedOpts.map((opt) => {
+        const key = String(opt.value).trim().toLowerCase();
+        usedKeys.add(key);
+        const match = byKey.get(key);
+        return {
+          value: opt.value,
+          label: opt.label,
+          count: Number(match?.count || 0),
+          voters: Array.isArray(match?.voters) ? match.voters : [],
+        };
+      });
+      // Append any legacy/unexpected choices if present
+      breakdown.forEach((b) => {
+        const key = String(b.choice || '').trim().toLowerCase();
+        if (key && !usedKeys.has(key)) {
+          rows.push({
+            value: b.choice,
+            label: DB.getChoiceLabel(itemType, b.choice, item.section),
+            count: Number(b.count || 0),
+            voters: Array.isArray(b.voters) ? b.voters : [],
+          });
+        }
+      });
+      return rows;
+    }
+
+    // Open text world question
+    return breakdown.map((b) => ({
+      value: b.choice,
+      label: b.choice,
+      count: Number(b.count || 0),
+      voters: Array.isArray(b.voters) ? b.voters : [],
+    }));
+  }
+
+  function buildRevealResultsHtml(item, results, anonymousVotes, myVote) {
+    const safeRes = results || { total_votes: 0, skipped_count: 0, breakdown: [] };
+    const totalVotes = Number(safeRes.total_votes || 0);
+    const skippedCount = Number(safeRes.skipped_count || 0);
+    const skippedVoters = Array.isArray(safeRes.skipped_voters) ? safeRes.skipped_voters : [];
+    const myChoiceKey =
+      myVote && !myVote.skipped && myVote.choice ? String(myVote.choice).trim().toLowerCase() : '';
+
+    const rows = buildNormalizedRows(item.type, item, safeRes);
+    const isOpenText = item.type === 'world' && item.response_type === 'open';
+
+    let rowsHtml = '';
+    if (isOpenText && rows.length === 0) {
+      rowsHtml = `<div class="reveal-empty-note">Nenhum palpite registrado nesta rodada.</div>`;
+    } else {
+      rowsHtml = rows
+        .map((r) => {
+          const pct = totalVotes > 0 ? Math.round((r.count / totalVotes) * 100) : 0;
+          const isMine = myChoiceKey && String(r.value).trim().toLowerCase() === myChoiceKey;
+          const barCls = getOptionBarClass(item.type, r.value);
+          const countLabel =
+            item.type === 'custom'
+              ? formatCustomCountText(r.value, r.count)
+              : `${formatVotesWord(r.count)}${totalVotes > 0 ? ` (${pct}%)` : ''}`;
+          const mainLabel = item.type === 'custom' ? countLabel : escapeHtml(r.label);
+          const rightBadge =
+            item.type === 'custom'
+              ? totalVotes > 0
+                ? `${pct}%`
+                : '0%'
+              : escapeHtml(countLabel);
+
+          const votersHtml =
+            !anonymousVotes && r.voters.length > 0
+              ? `<div class="reveal-voters-row">
+                  ${r.voters
+                    .map((v) => `<span class="result-voter-chip">${escapeHtml(v)}</span>`)
+                    .join('')}
+                </div>`
+              : '';
+
+          return `
+            <div class="reveal-option-row ${isMine ? 'is-mine' : ''}">
+              <div class="reveal-option-top">
+                <span class="reveal-option-label">
+                  ${mainLabel}
+                  ${isMine ? '<span class="reveal-mine-tag">Seu voto</span>' : ''}
+                </span>
+                <span class="reveal-option-count">${rightBadge}</span>
+              </div>
+              <div class="reveal-bar-track">
+                <div class="reveal-bar-fill ${barCls}" style="width: ${pct}%"></div>
+              </div>
+              ${votersHtml}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    const skippedHtml =
+      skippedCount > 0
+        ? `<div class="reveal-skipped-note">${
+            !anonymousVotes && skippedVoters.length > 0
+              ? `Pularam (${skippedCount}): ${escapeHtml(skippedVoters.join(', '))}`
+              : `Pularam esta rodada: ${skippedCount}`
+          }</div>`
+        : '';
+
+    return `
+      <div class="reveal-results-panel">
+        <div class="reveal-header">
+          <span class="reveal-title">Resultado da votação</span>
+          <span class="reveal-mode-pill ${anonymousVotes ? 'is-anon' : 'is-open'}">
+            ${anonymousVotes ? '🔒 Modo Anônimo' : '👀 Votos Abertos'}
+          </span>
+        </div>
+        ${rowsHtml}
+        ${skippedHtml}
+      </div>
+    `;
+  }
+
+  function buildBoardResultsHtml(itemType, item, results, anonymousVotes) {
+    if (!results) return '';
+    const totalVotes = Number(results.total_votes || 0);
+    const skippedCount = Number(results.skipped_count || 0);
+    if (totalVotes === 0 && skippedCount === 0) return '';
+
+    const skippedVoters = Array.isArray(results.skipped_voters) ? results.skipped_voters : [];
+    const rows = buildNormalizedRows(itemType, item, results);
+    const visibleRows =
+      itemType === 'world' && item.response_type === 'open'
+        ? rows
+        : rows.filter((r) => r.count > 0 || itemType === 'custom');
+
+    const rowsHtml = visibleRows
+      .map((r) => {
+        const votersHtml =
+          !anonymousVotes && r.voters.length > 0
+            ? `<div class="board-result-voters">
+                ${r.voters.map((v) => `<span class="board-voter-chip">${escapeHtml(v)}</span>`).join('')}
+              </div>`
+            : '';
+
+        if (itemType === 'custom') {
+          return `
+            <div class="board-result-row">
+              <div class="board-result-top">
+                <span class="board-result-label">${escapeHtml(formatCustomCountText(r.value, r.count))}</span>
+              </div>
+              ${votersHtml}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="board-result-row">
+            <div class="board-result-top">
+              <span class="board-result-label">${escapeHtml(r.label)}</span>
+              <span class="board-result-count">${escapeHtml(formatVotesWord(r.count))}</span>
+            </div>
+            ${votersHtml}
+          </div>
+        `;
+      })
+      .join('');
+
+    const skippedHtml =
+      skippedCount > 0
+        ? `<div class="reveal-skipped-note" style="text-align: left; padding-top: 0;">${
+            !anonymousVotes && skippedVoters.length > 0
+              ? `Pularam (${skippedCount}): ${escapeHtml(skippedVoters.join(', '))}`
+              : `Pularam: ${skippedCount}`
+          }</div>`
+        : '';
+
+    return `
+      <div class="board-results-box">
+        <div class="board-results-head">
+          <span>${anonymousVotes ? 'Placar anônimo' : 'Votos da galera'}</span>
+          <span>${escapeHtml(formatVotesWord(totalVotes))}</span>
+        </div>
+        ${rowsHtml}
+        ${skippedHtml}
+      </div>
+    `;
+  }
+
   function parseBulkNames(raw) {
     return String(raw || '')
       .split(/[\n,;]+/)
@@ -424,6 +706,7 @@
       s.total_items,
       s.custom_index,
       s.custom_total_vote,
+      s.is_revealed ? 'rev1' : 'rev0',
       item ? `${item.type}:${item.id}` : 'none',
       mv ? `${mv.skipped ? 'skip' : mv.choice}` : 'unvoted',
       (data.my_custom_predictions || []).length,
@@ -431,6 +714,8 @@
       data.catalog?.pregnancy ?? 0,
       data.group?.vote_deadline || '',
       data.group?.deadline_passed ? '1' : '0',
+      data.group?.anonymous_votes ? 'anon1' : 'anon0',
+      s.is_revealed && data.current_results ? JSON.stringify(data.current_results) : '',
     ].join('|');
   }
 
@@ -485,7 +770,7 @@
       return;
     }
 
-    if (phase === 'voting' || phase === 'custom_vote') {
+    if ((phase === 'voting' || phase === 'custom_vote') && !data.session.is_revealed) {
       const answered = data.answered_count || 0;
       const total = members.length;
       const allDone = total > 0 && answered >= total;
@@ -659,8 +944,10 @@
 
         ${
           member.is_host
-            ? buildHostDeadlineCardHtml(group.vote_deadline, group.deadline_passed, 'lobby-deadline-form')
-            : buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)
+            ? `${buildHostAnonymousCardHtml(group.anonymous_votes)}
+               ${buildHostDeadlineCardHtml(group.vote_deadline, group.deadline_passed, 'lobby-deadline-form')}`
+            : `${buildVisibilityBannerHtml(group.anonymous_votes)}
+               ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}`
         }
 
         ${hostSection}
@@ -669,7 +956,7 @@
   }
 
   function buildVotingHtml(data) {
-    const { group, session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
+    const { group, session, current_item: item, current_results: results, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
       return `<div class="empty-state"><h3>Carregando previsão...</h3></div>`;
     }
@@ -678,6 +965,8 @@
     const total = session.total_items;
     const pct = total > 0 ? Math.round((num / total) * 100) : 0;
     const allDone = members.length > 0 && answered_count >= members.length;
+    const isRevealed = Boolean(session.is_revealed);
+    const anonymousVotes = Boolean(group.anonymous_votes);
 
     const isSkipped = Boolean(myVote && myVote.skipped);
     const hasVoted = Boolean(myVote && !myVote.skipped && myVote.choice);
@@ -692,7 +981,7 @@
     if (item.type === 'relationship') {
       const sec = DB.RELATIONSHIP_SECTIONS[item.section];
       badgeLabel = `Relacionamento · ${sec?.label || item.section}`;
-      subtitle = 'Qual é o seu palpite secreto?';
+      subtitle = isRevealed ? 'Votação encerrada' : 'Qual é o seu palpite?';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
@@ -719,7 +1008,7 @@
       `;
     } else if (item.type === 'pregnancy') {
       badgeLabel = 'Grávidas';
-      subtitle = 'Vai engravidar?';
+      subtitle = isRevealed ? 'Votação encerrada' : 'Vai engravidar?';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
@@ -744,7 +1033,7 @@
       `;
     } else if (item.type === 'world') {
       badgeLabel = `Brasil & Mundo · ${item.tag || 'Geral'}`;
-      subtitle = 'Dê seu palpite secreto';
+      subtitle = isRevealed ? 'Votação encerrada' : 'Dê seu palpite';
       title = item.title;
 
       if (item.response_type === 'options') {
@@ -800,7 +1089,7 @@
     const savedNote = isLocked
       ? `<div class="secret-saved-note">Prazo encerrado — palpite travado 🔒</div>`
       : hasVoted
-      ? `<div class="secret-saved-note">Palpite secreto salvo!${deadlineNote}</div>`
+      ? `<div class="secret-saved-note">Palpite salvo!${deadlineNote}</div>`
       : isSkipped
       ? `<div class="secret-saved-note is-skipped">Você pulou este tema por enquanto — ainda pode votar depois na aba Votar.</div>`
       : '';
@@ -812,40 +1101,119 @@
         ? 'Ir para Personalizadas →'
         : 'Finalizar Live →';
 
+    const hostAnonPillHtml = `
+      <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
+        ${anonymousVotes ? '🔒 Anônimo: Ativado' : '👀 Anônimo: Desativado'}
+      </button>
+    `;
+
     const hostDeck = member.is_host
+      ? isRevealed
+        ? `
+          <div class="host-deck">
+            <div class="host-deck-head">
+              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-status" id="host-deck-status">Votação encerrada · Resultado na tela</span>
+            </div>
+            <div class="host-deck-main-row">
+              <button type="button" class="btn btn-on-dark" data-host-action="unreveal">
+                Reabrir votação
+              </button>
+              <button type="button" id="host-next-btn" class="btn btn-host-next all-done" data-host-action="next">
+                ${nextLabel}
+              </button>
+            </div>
+            <div class="host-deck-secondary">
+              ${hostAnonPillHtml}
+              <button
+                type="button"
+                class="host-text-btn"
+                data-host-action="prev"
+                ${session.current_index === 0 ? 'disabled' : ''}
+              >
+                ← Anterior
+              </button>
+              <button type="button" class="host-text-btn" data-host-action="finish">
+                Encerrar Live
+              </button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="host-deck">
+            <div class="host-deck-head">
+              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-status" id="host-deck-status">
+                ${allDone ? 'Todos responderam!' : `${answered_count} de ${members.length} responderam`}
+              </span>
+            </div>
+            <div class="host-deck-main-row">
+              <button
+                type="button"
+                class="btn btn-on-dark"
+                data-host-action="prev"
+                ${session.current_index === 0 ? 'disabled' : ''}
+              >
+                ← Voltar
+              </button>
+              <button
+                type="button"
+                id="host-next-btn"
+                class="btn btn-host-next ${allDone ? 'all-done' : ''}"
+                data-host-action="reveal"
+              >
+                Encerrar votação
+              </button>
+            </div>
+            <div class="host-deck-secondary">
+              ${hostAnonPillHtml}
+              <button type="button" class="host-text-btn" data-host-action="next">
+                Pular sem resultado →
+              </button>
+              <button type="button" class="host-text-btn" data-host-action="goto_custom_submit">
+                Ir para Personalizadas
+              </button>
+              <button type="button" class="host-text-btn" data-host-action="finish">
+                Encerrar Live
+              </button>
+            </div>
+          </div>
+        `
+      : isRevealed
+      ? `<div class="waiting-note">Aguardando o Host avançar para a próxima pergunta...</div>`
+      : '';
+
+    const cardBodyHtml = isRevealed
+      ? buildRevealResultsHtml(item, results, anonymousVotes, myVote)
+      : `
+          ${controlsHtml}
+          ${
+            !isLocked
+              ? `<button
+                  type="button"
+                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
+                  data-action="live-skip"
+                  data-item-type="${item.type}"
+                  data-item-id="${item.id}"
+                >
+                  ${isSkipped ? 'Tema pulado ✓' : 'Pular este tema'}
+                </button>`
+              : ''
+          }
+          ${savedNote}
+        `;
+
+    const presenceCardHtml = !isRevealed
       ? `
-        <div class="host-deck">
-          <div class="host-deck-head">
-            <span class="host-deck-label">Controle do Host</span>
-            <span class="host-deck-status" id="host-deck-status">
-              ${allDone ? 'Todos responderam!' : `${answered_count} de ${members.length} responderam`}
+        <div class="live-card">
+          <div class="presence-head">
+            <h3>Status da sala (votos ocultos até encerrar)</h3>
+            <span class="presence-count" id="voting-answered-count">
+              ${answered_count} de ${members.length} responderam
             </span>
           </div>
-          <div class="host-deck-main-row">
-            <button
-              type="button"
-              class="btn btn-on-dark"
-              data-host-action="prev"
-              ${session.current_index === 0 ? 'disabled' : ''}
-            >
-              ← Voltar
-            </button>
-            <button
-              type="button"
-              id="host-next-btn"
-              class="btn btn-host-next ${allDone ? 'all-done' : ''}"
-              data-host-action="next"
-            >
-              ${nextLabel}
-            </button>
-          </div>
-          <div class="host-deck-secondary">
-            <button type="button" class="host-text-btn" data-host-action="goto_custom_submit">
-              Pular para Personalizadas
-            </button>
-            <button type="button" class="host-text-btn" data-host-action="finish">
-              Encerrar Live
-            </button>
+          <div class="presence-chips" id="voting-presence-chips">
+            ${renderPresenceChipsHtml(members, true)}
           </div>
         </div>
       `
@@ -866,34 +1234,10 @@
         <article class="live-prompt-card">
           <span class="live-prompt-subtitle">${escapeHtml(subtitle)}</span>
           <h2 class="live-prompt-title">${escapeHtml(title)}</h2>
-          ${controlsHtml}
-          ${
-            !isLocked
-              ? `<button
-                  type="button"
-                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
-                  data-action="live-skip"
-                  data-item-type="${item.type}"
-                  data-item-id="${item.id}"
-                >
-                  ${isSkipped ? 'Tema pulado ✓' : 'Pular este tema'}
-                </button>`
-              : ''
-          }
-          ${savedNote}
+          ${cardBodyHtml}
         </article>
 
-        <div class="live-card">
-          <div class="presence-head">
-            <h3>Status da sala (votos secretos)</h3>
-            <span class="presence-count" id="voting-answered-count">
-              ${answered_count} de ${members.length} responderam
-            </span>
-          </div>
-          <div class="presence-chips" id="voting-presence-chips">
-            ${renderPresenceChipsHtml(members, true)}
-          </div>
-        </div>
+        ${presenceCardHtml}
 
         ${hostDeck}
       </div>
@@ -932,7 +1276,7 @@
     return `
       <div class="live-stack">
         <div class="live-progress-meta">
-          <span class="live-cat-pill anon-pill">Momento Personalizadas • Secreto</span>
+          <span class="live-cat-pill anon-pill">Momento Personalizadas • Autor oculto</span>
           <span id="custom-submitted-count">
             ${
               custom_submitted_count === 0
@@ -947,7 +1291,7 @@
         <div class="live-card">
           <h2>Escreva previsões personalizadas</h2>
           <p class="live-card-sub">
-            Mande quantas previsões quiser sobre a galera ou o ano. Na votação ninguém vai saber quem escreveu — só no fim do ano!
+            Mande quantas previsões quiser sobre a galera ou o ano. Na votação ninguém vai saber quem escreveu!
           </p>
           <form id="live-custom-submit-form">
             <textarea
@@ -987,7 +1331,7 @@
   }
 
   function buildCustomVoteHtml(data) {
-    const { group, session, current_item: item, my_vote: myVote, member, members, answered_count } = data;
+    const { group, session, current_item: item, current_results: results, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
       return `<div class="empty-state"><h3>Carregando previsão personalizada...</h3></div>`;
     }
@@ -996,6 +1340,8 @@
     const total = session.custom_total_vote;
     const pct = total > 0 ? Math.round((num / total) * 100) : 0;
     const allDone = members.length > 0 && answered_count >= members.length;
+    const isRevealed = Boolean(session.is_revealed);
+    const anonymousVotes = Boolean(group.anonymous_votes);
 
     const isSkipped = Boolean(myVote && myVote.skipped);
     const hasVoted = Boolean(myVote && !myVote.skipped && myVote.choice);
@@ -1010,65 +1356,95 @@
     const savedNote = isLocked
       ? `<div class="secret-saved-note">Prazo encerrado — voto travado 🔒</div>`
       : hasVoted
-      ? `<div class="secret-saved-note">Voto secreto registrado!${deadlineNote}</div>`
+      ? `<div class="secret-saved-note">Voto registrado!${deadlineNote}</div>`
       : isSkipped
       ? `<div class="secret-saved-note is-skipped">Você pulou esta previsão — ainda pode votar depois na aba Votar.</div>`
       : '';
 
+    const nextLabel = num < total ? 'Próxima previsão →' : 'Finalizar Live ✓';
+
+    const hostAnonPillHtml = `
+      <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
+        ${anonymousVotes ? '🔒 Anônimo: Ativado' : '👀 Anônimo: Desativado'}
+      </button>
+    `;
+
     const hostDeck = member.is_host
-      ? `
-        <div class="host-deck">
-          <div class="host-deck-head">
-            <span class="host-deck-label">Controle do Host</span>
-            <span class="host-deck-status" id="host-deck-status">
-              ${allDone ? 'Todos votaram!' : `${answered_count} de ${members.length} responderam`}
-            </span>
+      ? isRevealed
+        ? `
+          <div class="host-deck">
+            <div class="host-deck-head">
+              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-status" id="host-deck-status">Votação encerrada · Resultado na tela</span>
+            </div>
+            <div class="host-deck-main-row">
+              <button type="button" class="btn btn-on-dark" data-host-action="unreveal">
+                Reabrir votação
+              </button>
+              <button type="button" id="host-next-btn" class="btn btn-host-next all-done" data-host-action="next">
+                ${nextLabel}
+              </button>
+            </div>
+            <div class="host-deck-secondary">
+              ${hostAnonPillHtml}
+              <button
+                type="button"
+                class="host-text-btn"
+                data-host-action="prev"
+                ${session.custom_index === 0 ? 'disabled' : ''}
+              >
+                ← Anterior
+              </button>
+              <button type="button" class="host-text-btn" data-host-action="finish">
+                Encerrar Live
+              </button>
+            </div>
           </div>
-          <div class="host-deck-main-row">
-            <button
-              type="button"
-              class="btn btn-on-dark"
-              data-host-action="prev"
-              ${session.custom_index === 0 ? 'disabled' : ''}
-            >
-              ← Voltar
-            </button>
-            <button
-              type="button"
-              id="host-next-btn"
-              class="btn btn-host-next ${allDone ? 'all-done' : ''}"
-              data-host-action="next"
-            >
-              ${num < total ? 'Próxima previsão →' : 'Finalizar Live ✓'}
-            </button>
+        `
+        : `
+          <div class="host-deck">
+            <div class="host-deck-head">
+              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-status" id="host-deck-status">
+                ${allDone ? 'Todos votaram!' : `${answered_count} de ${members.length} responderam`}
+              </span>
+            </div>
+            <div class="host-deck-main-row">
+              <button
+                type="button"
+                class="btn btn-on-dark"
+                data-host-action="prev"
+                ${session.custom_index === 0 ? 'disabled' : ''}
+              >
+                ← Voltar
+              </button>
+              <button
+                type="button"
+                id="host-next-btn"
+                class="btn btn-host-next ${allDone ? 'all-done' : ''}"
+                data-host-action="reveal"
+              >
+                Encerrar votação
+              </button>
+            </div>
+            <div class="host-deck-secondary">
+              ${hostAnonPillHtml}
+              <button type="button" class="host-text-btn" data-host-action="next">
+                Pular sem resultado →
+              </button>
+              <button type="button" class="host-text-btn" data-host-action="finish">
+                Encerrar Live
+              </button>
+            </div>
           </div>
-        </div>
-      `
+        `
+      : isRevealed
+      ? `<div class="waiting-note">Aguardando o Host avançar para a próxima previsão...</div>`
       : '';
 
-    return `
-      <div class="live-stack">
-        <div class="live-progress-bar-wrap">
-          <div class="live-progress-meta">
-            <span class="live-cat-pill anon-pill">Personalizada • Autor oculto</span>
-            <span>${num} de ${total}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${pct}%"></div>
-          </div>
-        </div>
-
-        <article class="live-prompt-card">
-          <span class="live-prompt-subtitle">Você concorda com essa previsão?</span>
-          <h2 class="live-prompt-title">“${escapeHtml(item.text)}”</h2>
-          ${
-            item.created_after_live
-              ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
-                  formatBrDate(item.created_at)
-                )}</span>`
-              : ''
-          }
-
+    const cardBodyHtml = isRevealed
+      ? buildRevealResultsHtml(item, results, anonymousVotes, myVote)
+      : `
           <div class="choice-pair">
             <button
               type="button"
@@ -1109,11 +1485,13 @@
           }
 
           ${savedNote}
-        </article>
+        `;
 
+    const presenceCardHtml = !isRevealed
+      ? `
         <div class="live-card">
           <div class="presence-head">
-            <h3>Status da sala (votos secretos)</h3>
+            <h3>Status da sala (votos ocultos até encerrar)</h3>
             <span class="presence-count" id="voting-answered-count">
               ${answered_count} de ${members.length} responderam
             </span>
@@ -1122,6 +1500,35 @@
             ${renderPresenceChipsHtml(members, true)}
           </div>
         </div>
+      `
+      : '';
+
+    return `
+      <div class="live-stack">
+        <div class="live-progress-bar-wrap">
+          <div class="live-progress-meta">
+            <span class="live-cat-pill anon-pill">Personalizada • Autor oculto</span>
+            <span>${num} de ${total}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+        </div>
+
+        <article class="live-prompt-card">
+          <span class="live-prompt-subtitle">${isRevealed ? 'Votação encerrada' : 'Você concorda com essa previsão?'}</span>
+          <h2 class="live-prompt-title">“${escapeHtml(item.text)}”</h2>
+          ${
+            item.created_after_live
+              ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
+                  formatBrDate(item.created_at)
+                )}</span>`
+              : ''
+          }
+          ${cardBodyHtml}
+        </article>
+
+        ${presenceCardHtml}
 
         ${hostDeck}
       </div>
@@ -1130,23 +1537,28 @@
 
   function buildFinishedHtml(data) {
     const { group, member } = data;
+    const isAnon = Boolean(group.anonymous_votes);
     return `
       <div class="live-stack">
         <div class="finished-card">
           <div class="finished-icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
             </svg>
           </div>
           <h2>Modo Live encerrado!</h2>
           <p>
-            Os palpites de <strong>${escapeHtml(group.name)}</strong> estão guardados em segredo.
-            Quem pulou temas, entrou depois ou quiser cadastrar novas previsões pós-Live (com data registrada) pode usar a aba <strong>Votar</strong>.
+            ${
+              isAnon
+                ? `Os votos de <strong>${escapeHtml(group.name)}</strong> estão no modo anônimo (mostrando apenas quantidades). `
+                : `Os votos de <strong>${escapeHtml(group.name)}</strong> estão abertos na aba <strong>Votar</strong> para toda a galera ver quem votou em quê! `
+            }
+            Quem pulou temas, entrou depois ou quiser criar novas previsões pós-Live pode usar a aba <strong>Votar</strong>.
           </p>
           <div class="finished-actions">
             <button type="button" class="btn btn-primary" data-action="open-board">
-              Votar / Nova previsão
+              ${isAnon ? 'Votar / Placar' : 'Ver votos & Votar'}
             </button>
             <button type="button" class="btn btn-secondary" data-action="open-summary">
               Ver meus palpites
@@ -1160,6 +1572,7 @@
             }
           </div>
         </div>
+        ${member.is_host ? buildHostAnonymousCardHtml(group.anonymous_votes) : buildVisibilityBannerHtml(group.anonymous_votes)}
       </div>
     `;
   }
@@ -1183,6 +1596,12 @@
   function renderBoard() {
     const data = state.boardData;
     if (!data) return;
+
+    const anonymousVotes = Boolean(data.anonymous_votes);
+    const visBannerEl = document.getElementById('board-visibility-banner');
+    if (visBannerEl) {
+      visBannerEl.innerHTML = buildVisibilityBannerHtml(anonymousVotes);
+    }
 
     const bannerEl = document.getElementById('board-deadline-banner');
     if (bannerEl) {
@@ -1262,6 +1681,7 @@
                         .join('')}
                     </div>`
               }
+              ${buildBoardResultsHtml('relationship', p, p.results, anonymousVotes)}
             </article>
           `;
         })
@@ -1318,6 +1738,7 @@
                       }).join('')}
                     </div>`
               }
+              ${buildBoardResultsHtml('pregnancy', p, p.results, anonymousVotes)}
             </article>
           `;
         })
@@ -1401,6 +1822,7 @@
                 </div>
                 <h3 class="board-card-title">${escapeHtml(t.title)}</h3>
                 ${body}
+                ${buildBoardResultsHtml('world', t, t.results, anonymousVotes)}
               </article>
             `;
           })
@@ -1411,7 +1833,7 @@
     const customs = data.custom || [];
     const postLiveHint = data.has_finished_live
       ? 'Como o Live já aconteceu, novas previsões mostrarão a data de criação para toda a galera.'
-      : 'Escreva uma previsão secreta — ninguém saberá quem criou.';
+      : 'Escreva uma previsão — ninguém saberá quem criou.';
 
     const composerHtml = `
       <div class="live-card" style="margin-bottom: 14px;">
@@ -1428,7 +1850,7 @@
           <div class="composer-footer">
             <span class="char-count" id="board-custom-char">0 / 280</span>
             <button type="submit" class="btn btn-primary" id="board-custom-submit">
-              Publicar previsão secreta
+              Publicar previsão
             </button>
           </div>
         </form>
@@ -1477,6 +1899,7 @@
                           </button>
                         </div>`
                   }
+                  ${buildBoardResultsHtml('custom', c, c.results, anonymousVotes)}
                 </article>
               `;
             })
@@ -1674,12 +2097,15 @@
           </div>`;
 
     const grp = state.liveData?.group || {};
+    const anonVal = grp.anonymous_votes !== undefined ? grp.anonymous_votes : true;
 
     container.innerHTML = `
       <div class="live-stack">
         <button type="button" class="btn btn-secondary" data-action="back-to-live-tab">
           ← Voltar para o Modo Live
         </button>
+
+        ${buildHostAnonymousCardHtml(anonVal)}
 
         ${buildHostDeadlineCardHtml(grp.vote_deadline, grp.deadline_passed, 'people-deadline-form')}
 
@@ -2275,16 +2701,43 @@
 
     workspaceEl.addEventListener('click', async (e) => {
       const clearBtn = e.target.closest('[data-clear-deadline]');
-      if (!clearBtn) return;
-      clearBtn.disabled = true;
-      try {
-        await DB.hostSetVoteDeadline(state.session.groupId, state.session.memberId, null);
-        await pollOnce(true);
-        if (state.activeView === 'people') renderHostPeople();
-        showToast('Prazo limite removido.', 'success');
-      } catch (err) {
-        showToast(err.message, 'error');
-        clearBtn.disabled = false;
+      if (clearBtn) {
+        clearBtn.disabled = true;
+        try {
+          await DB.hostSetVoteDeadline(state.session.groupId, state.session.memberId, null);
+          await pollOnce(true);
+          if (state.activeView === 'people') renderHostPeople();
+          showToast('Prazo limite removido.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          clearBtn.disabled = false;
+        }
+        return;
+      }
+
+      const anonBtn = e.target.closest('[data-toggle-anonymous]');
+      if (anonBtn) {
+        anonBtn.disabled = true;
+        const currentAnon =
+          state.liveData?.group?.anonymous_votes !== undefined
+            ? Boolean(state.liveData.group.anonymous_votes)
+            : true;
+        const nextAnon = !currentAnon;
+        try {
+          await DB.hostSetAnonymousVotes(state.session.groupId, state.session.memberId, nextAnon);
+          await pollOnce(true);
+          if (state.activeView === 'people') renderHostPeople();
+          if (state.activeView === 'board') await loadAndRenderBoard();
+          showToast(
+            nextAnon
+              ? 'Respostas anônimas ativadas (mostra só quantidades).'
+              : 'Votos abertos ativados (mostra quem votou em quê).',
+            'success'
+          );
+        } catch (err) {
+          showToast(err.message, 'error');
+          anonBtn.disabled = false;
+        }
       }
     });
   }

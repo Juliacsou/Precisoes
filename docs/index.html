@@ -47,11 +47,11 @@
       <div class="container">
         <div class="hero-grid">
           <div>
-            <p class="hero-kicker">Modo Live • 100% Secreto</p>
+            <p class="hero-kicker">Modo Live • Anônimo ou Aberto</p>
             <h1 class="hero-title">Previsões de <span id="hero-year">2027</span> ao vivo com a galera</h1>
             <p class="hero-subtitle">
               Crie um grupo, mande o código pros amigos e votem juntos ao mesmo tempo.
-              Ninguém vê o voto de ninguém — tudo fica guardado até o fim do ano.
+              O Host decide se os resultados mostram só as quantidades ou quem votou em quê.
             </p>
             <div class="hero-meta">
               <span>Sem login nem senha</span>
@@ -204,8 +204,9 @@
         <div id="panel-board" class="hidden">
           <div class="category-head">
             <h2>Votar &amp; Novas Previsões</h2>
-            <p>Vote no que ficou pendente, altere palpites antes do prazo limite ou crie novas previsões.</p>
+            <p>Vote no que ficou pendente, acompanhe os resultados do grupo ou crie novas previsões.</p>
           </div>
+          <div id="board-visibility-banner"></div>
           <div id="board-deadline-banner"></div>
           <div class="subfilter-bar" id="board-category-tabs" role="tablist" aria-label="Categorias para votar">
             <button type="button" class="subfilter-btn active" data-board-cat="relationship">Relacionamento</button>
@@ -216,20 +217,20 @@
           <div id="board-container"></div>
         </div>
 
-        <!-- PAINEL C: MEUS PALPITES (100% PRIVADO) -->
+        <!-- PAINEL C: MEUS PALPITES -->
         <div id="panel-summary" class="hidden">
           <div class="category-head">
             <h2>Meus Palpites</h2>
-            <p>Apenas você vê o que respondeu. Os palpites dos amigos ficam em segredo até o fim do ano.</p>
+            <p>Resumo de tudo o que você respondeu e das previsões personalizadas que você enviou neste grupo.</p>
           </div>
           <div id="summary-container"></div>
         </div>
 
-        <!-- PAINEL D: PESSOAS & PRAZO DO GRUPO (EXCLUSIVO DO HOST) -->
+        <!-- PAINEL D: CONFIGURAÇÕES & PESSOAS DO GRUPO (EXCLUSIVO DO HOST) -->
         <div id="panel-people" class="hidden">
           <div class="category-head">
-            <h2>Pessoas &amp; Prazo do Grupo</h2>
-            <p>Defina a data limite para alterações e gerencie os nomes de Relacionamento e Grávidas exclusivos desta sala.</p>
+            <h2>Configurações &amp; Pessoas</h2>
+            <p>Configure o modo de respostas anônimas, a data limite de alterações e os nomes exclusivos desta sala.</p>
           </div>
           <div id="host-people-container"></div>
         </div>
@@ -277,7 +278,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      Previsões <span class="js-year">2027</span> • Tudo guardado em segredo até o fim do ano
+      Previsões <span class="js-year">2027</span> • Modo Live entre amigos
     </div>
   </footer>
 

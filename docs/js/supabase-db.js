@@ -291,6 +291,17 @@
     });
   }
 
+  async function hostSetAnonymousVotes(groupId, memberId, anonymousVotes) {
+    return sbFetch('rpc/host_set_anonymous_votes', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_anonymous: Boolean(anonymousVotes),
+      },
+    });
+  }
+
   async function hostListGroupPeople(groupId, memberId) {
     return sbFetch('rpc/host_list_group_people', {
       method: 'POST',
@@ -592,6 +603,7 @@
     getMyGroupSummary,
     getGroupVotingBoard,
     hostSetVoteDeadline,
+    hostSetAnonymousVotes,
     hostListGroupPeople,
     hostAddRelationshipPeople,
     hostDeleteRelationshipPerson,
