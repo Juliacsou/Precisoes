@@ -1061,6 +1061,170 @@
   font-size: 14px;
 }
 
+/* Horizontal swipeable subfilter bar (Votar & Host Pessoas) */
+.subfilter-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 12px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+
+.subfilter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.subfilter-btn {
+  flex: 0 0 auto;
+  min-height: 38px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.subfilter-btn.active {
+  background: var(--accent-coral);
+  border-color: var(--accent-coral);
+  color: #ffffff;
+}
+
+/* Post-Live Voting Board */
+.board-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.board-card-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.board-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.post-live-date-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold);
+}
+
+.locked-vote-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.locked-vote-banner span:last-child {
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+/* Host People Manager (per-group) */
+.people-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.people-form-stack label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-bottom: 5px;
+}
+
+.people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.people-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.people-item-name {
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+.lobby-setup-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--accent-coral-soft);
+  border: 1px solid hsl(12, 56%, 84%);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.lobby-setup-banner strong {
+  font-size: 14px;
+  color: var(--accent-coral-hover);
+}
+
+.lobby-setup-banner p {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-subtle);

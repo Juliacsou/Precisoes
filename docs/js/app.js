@@ -3,24 +3,28 @@
 
   const STORAGE_SESSION_KEY = 'previsoes_live_session_v1';
   const POLL_INTERVAL_MS = 1800;
+  const SECTION_ORDER = ['solteiros', 'namorando', 'noivos', 'casados'];
 
   const DB = window.PrevisoesDB;
 
   const state = {
-    entryMode: 'join', // 'join' | 'create'
-    foundGroup: null, // { group, phase, members }
+    entryMode: 'join',
+    foundGroup: null,
     session: null, // { groupId, groupCode, groupName, memberId, memberName, isHost }
-    activeView: 'live', // 'live' | 'summary'
+    activeView: 'live', // 'live' | 'board' | 'summary' | 'people'
+    boardCategory: 'relationship', // 'relationship' | 'pregnancy' | 'world' | 'custom'
+    boardWorldTag: 'all',
+    boardData: null,
+    hostPeopleData: null,
     liveData: null,
     lastStageKey: '',
     pollTimer: null,
     pollInFlight: false,
-    // Host lobby config
     hostConfig: {
       includeRelationship: true,
       includePregnancy: true,
       includeWorld: true,
-      selectedTags: null, // null = all tags
+      selectedTags: null,
       includeCustom: true,
     },
   };
@@ -32,6 +36,27 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function formatBrDate(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      });
+    } catch {
+      return '';
+    }
+  }
+
+  function parseBulkNames(raw) {
+    return String(raw || '')
+      .split(/[\n,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
   }
 
   function showToast(message, type = 'default') {
@@ -102,7 +127,7 @@
       voting: 'Modo Live ao vivo',
       custom_submit: 'Criando previsões personalizadas',
       custom_vote: 'Votando previsões personalizadas',
-      finished: 'Live encerrado · Ver palpites',
+      finished: 'Live encerrado · Votação pós-Live aberta',
     };
     return map[phase] || 'Sala ativa';
   }
@@ -152,7 +177,6 @@
       const data = await DB.getLiveState(state.session.groupId, state.session.memberId);
       state.liveData = data;
 
-      // Sync topbar live dot
       const isLiveNow = ['voting', 'custom_submit', 'custom_vote'].includes(data.session.phase);
       document.getElementById('desktop-live-dot')?.classList.toggle('hidden', !isLiveNow);
       document.getElementById('bottom-live-dot')?.classList.toggle('hidden', !isLiveNow);
@@ -184,8 +208,9 @@
     state.activeView = 'live';
     state.lastStageKey = '';
     state.liveData = null;
+    state.boardData = null;
+    state.hostPeopleData = null;
 
-    // Clean URL query param cleanly without reload
     if (window.location.search) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -198,6 +223,8 @@
     stopPolling();
     state.session = null;
     state.liveData = null;
+    state.boardData = null;
+    state.hostPeopleData = null;
     state.lastStageKey = '';
     state.foundGroup = null;
     renderShell();
@@ -229,6 +256,13 @@
     topbarUser.classList.remove('hidden');
     bottomNav.classList.remove('hidden');
 
+    // Host-only "Pessoas" tab visibility
+    document.getElementById('desktop-tab-people')?.classList.toggle('hidden', !state.session.isHost);
+    document.getElementById('bottom-tab-people')?.classList.toggle('hidden', !state.session.isHost);
+    if (!state.session.isHost && state.activeView === 'people') {
+      state.activeView = 'live';
+    }
+
     brandTitle.textContent = state.session.groupName;
     brandBadge.textContent = state.session.isHost ? 'Host' : 'Live';
     topbarCodeBtn.classList.remove('hidden');
@@ -246,14 +280,19 @@
     document.querySelectorAll('#desktop-group-nav .cat-tab, #bottom-nav .bottom-tab').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === state.activeView);
     });
-    document.getElementById('panel-live').classList.toggle('hidden', state.activeView !== 'live');
-    document.getElementById('panel-summary').classList.toggle('hidden', state.activeView !== 'summary');
+    ['live', 'board', 'summary', 'people'].forEach((v) => {
+      document.getElementById(`panel-${v}`)?.classList.toggle('hidden', state.activeView !== v);
+    });
 
     if (state.activeView === 'live') {
       if (state.liveData) renderLiveStage(state.liveData, true);
       else pollOnce(true);
-    } else {
+    } else if (state.activeView === 'board') {
+      loadAndRenderBoard();
+    } else if (state.activeView === 'summary') {
       loadAndRenderMySummary();
+    } else if (state.activeView === 'people' && state.session?.isHost) {
+      loadAndRenderHostPeople();
     }
   }
 
@@ -268,7 +307,6 @@
       .getElementById('entry-create-panel')
       .classList.toggle('hidden', state.entryMode !== 'create');
 
-    // Saved recent session card
     const saved = loadSavedSession();
     const resumeCard = document.getElementById('recent-session-card');
     if (saved) {
@@ -281,7 +319,6 @@
       resumeCard.classList.add('hidden');
     }
 
-    // Lookup form vs found group member picker
     const lookupForm = document.getElementById('lookup-group-form');
     const foundBox = document.getElementById('found-group-box');
 
@@ -318,7 +355,7 @@
     }
   }
 
-  // --- Live Stage Rendering (Incremental & Full) ---
+  // --- Live Stage Rendering ---
 
   function computeStageKey(data) {
     const s = data.session;
@@ -333,6 +370,8 @@
       item ? `${item.type}:${item.id}` : 'none',
       mv ? `${mv.skipped ? 'skip' : mv.choice}` : 'unvoted',
       (data.my_custom_predictions || []).length,
+      data.catalog?.relationship ?? 0,
+      data.catalog?.pregnancy ?? 0,
     ].join('|');
   }
 
@@ -377,10 +416,10 @@
         const n = data.custom_submitted_count || 0;
         countEl.textContent =
           n === 0
-            ? 'Nenhuma previsão enviada ainda'
+            ? 'Nenhuma enviada ainda'
             : n === 1
-            ? '1 previsão enviada pelo grupo'
-            : `${n} previsões enviadas pelo grupo`;
+            ? '1 enviada pelo grupo'
+            : `${n} enviadas pelo grupo`;
       }
       const hostStatus = document.getElementById('host-deck-status');
       if (hostStatus) hostStatus.textContent = `${data.custom_submitted_count || 0} enviada(s)`;
@@ -406,9 +445,7 @@
       }
 
       const nextBtn = document.getElementById('host-next-btn');
-      if (nextBtn) {
-        nextBtn.classList.toggle('all-done', allDone);
-      }
+      if (nextBtn) nextBtn.classList.toggle('all-done', allDone);
     }
   }
 
@@ -423,23 +460,11 @@
     const container = document.getElementById('live-stage-container');
     const phase = data.session.phase;
 
-    if (phase === 'lobby') {
-      container.innerHTML = buildLobbyHtml(data);
-      return;
-    }
-    if (phase === 'voting') {
-      container.innerHTML = buildVotingHtml(data);
-      return;
-    }
-    if (phase === 'custom_submit') {
-      container.innerHTML = buildCustomSubmitHtml(data);
-      return;
-    }
-    if (phase === 'custom_vote') {
-      container.innerHTML = buildCustomVoteHtml(data);
-      return;
-    }
-    container.innerHTML = buildFinishedHtml(data);
+    if (phase === 'lobby') container.innerHTML = buildLobbyHtml(data);
+    else if (phase === 'voting') container.innerHTML = buildVotingHtml(data);
+    else if (phase === 'custom_submit') container.innerHTML = buildCustomSubmitHtml(data);
+    else if (phase === 'custom_vote') container.innerHTML = buildCustomVoteHtml(data);
+    else container.innerHTML = buildFinishedHtml(data);
   }
 
   function buildLobbyHtml(data) {
@@ -449,20 +474,40 @@
       state.hostConfig.selectedTags = [...allTags];
     }
 
+    const noGroupPeople = catalog.relationship === 0 && catalog.pregnancy === 0;
+
     const hostSection = member.is_host
       ? `
         <div class="live-card">
-          <h2>Iniciar Modo Live</h2>
+          <h2>Montar sala e iniciar Modo Live</h2>
           <p class="live-card-sub">
-            Escolha o que entra nesta rodada. As perguntas vão aparecer ao mesmo tempo no celular de todo mundo.
+            Os nomes de Relacionamento e Grávidas são exclusivos deste grupo. Cadastre os nomes da sua galera antes de começar (e você pode adicionar mais depois!).
           </p>
+
+          <div class="lobby-setup-banner">
+            <div>
+              <strong>${
+                noGroupPeople
+                  ? 'Passo 1: Cadastre os nomes deste grupo'
+                  : `Nomes do grupo: ${catalog.relationship} em Relacionamento · ${catalog.pregnancy} em Grávidas`
+              }</strong>
+              <p>${
+                noGroupPeople
+                  ? 'Adicione quem está Solteiro, Namorando, Noivo, Casado e quem entra na lista de Grávidas.'
+                  : 'Você pode adicionar ou editar nomes a qualquer momento.'
+              }</p>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" data-action="open-host-people">
+              ${noGroupPeople ? '+ Cadastrar nomes do grupo' : 'Gerenciar nomes do grupo'}
+            </button>
+          </div>
 
           <div class="config-list">
             <label class="config-item">
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-rel" ${state.hostConfig.includeRelationship ? 'checked' : ''} />
                 <div>
-                  <strong>Relacionamento</strong>
+                  <strong>Relacionamento (deste grupo)</strong>
                   <span>${catalog.relationship} pessoa(s) cadastrada(s)</span>
                 </div>
               </div>
@@ -472,7 +517,7 @@
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-preg" ${state.hostConfig.includePregnancy ? 'checked' : ''} />
                 <div>
-                  <strong>Grávidas</strong>
+                  <strong>Grávidas (deste grupo)</strong>
                   <span>${catalog.pregnancy} pessoa(s) cadastrada(s)</span>
                 </div>
               </div>
@@ -569,6 +614,10 @@
     const pct = total > 0 ? Math.round((num / total) * 100) : 0;
     const allDone = members.length > 0 && answered_count >= members.length;
 
+    const isSkipped = Boolean(myVote && myVote.skipped);
+    const isLocked = Boolean(myVote && !myVote.skipped && myVote.choice);
+    const disAttr = isLocked ? 'disabled' : '';
+
     let badgeLabel = '';
     let subtitle = '';
     let title = '';
@@ -577,13 +626,13 @@
     if (item.type === 'relationship') {
       const sec = DB.RELATIONSHIP_SECTIONS[item.section];
       badgeLabel = `Relacionamento · ${sec?.label || item.section}`;
-      subtitle = 'Qual é o seu palpite?';
+      subtitle = 'Qual é o seu palpite? (voto definitivo)';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
           ${(sec?.options || [])
             .map((opt) => {
-              const isSel = myVote && !myVote.skipped && myVote.choice === opt.value;
+              const isSel = isLocked && myVote.choice === opt.value;
               const cls = isSel ? getChoiceSelectedClass('relationship', opt.value) : '';
               return `
                 <button
@@ -593,6 +642,7 @@
                   data-item-type="relationship"
                   data-item-id="${item.id}"
                   data-choice="${escapeHtml(opt.value)}"
+                  ${disAttr}
                 >
                   ${escapeHtml(opt.label)}
                 </button>
@@ -603,12 +653,12 @@
       `;
     } else if (item.type === 'pregnancy') {
       badgeLabel = 'Grávidas';
-      subtitle = 'Vai engravidar?';
+      subtitle = 'Vai engravidar? (voto definitivo)';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
           ${DB.PREGNANCY_OPTIONS.map((opt) => {
-            const isSel = myVote && !myVote.skipped && myVote.choice === opt.value;
+            const isSel = isLocked && myVote.choice === opt.value;
             const cls = isSel ? getChoiceSelectedClass('pregnancy', opt.value) : '';
             return `
               <button
@@ -618,6 +668,7 @@
                 data-item-type="pregnancy"
                 data-item-id="${item.id}"
                 data-choice="${escapeHtml(opt.value)}"
+                ${disAttr}
               >
                 ${escapeHtml(opt.label)}
               </button>
@@ -627,7 +678,7 @@
       `;
     } else if (item.type === 'world') {
       badgeLabel = `Brasil & Mundo · ${item.tag || 'Geral'}`;
-      subtitle = 'Dê seu palpite secreto';
+      subtitle = 'Dê seu palpite secreto (voto definitivo)';
       title = item.title;
 
       if (item.response_type === 'options') {
@@ -637,7 +688,7 @@
           <div class="${pairClass}">
             ${opts
               .map((opt) => {
-                const isSel = myVote && !myVote.skipped && myVote.choice === opt;
+                const isSel = isLocked && myVote.choice === opt;
                 return `
                   <button
                     type="button"
@@ -646,6 +697,7 @@
                     data-item-type="world"
                     data-item-id="${item.id}"
                     data-choice="${escapeHtml(opt)}"
+                    ${disAttr}
                   >
                     ${escapeHtml(opt)}
                   </button>
@@ -655,7 +707,7 @@
           </div>
         `;
       } else {
-        const curVal = myVote && !myVote.skipped ? myVote.choice : '';
+        const curVal = isLocked ? myVote.choice : '';
         controlsHtml = `
           <form class="world-open-form" id="live-open-vote-form" data-item-id="${item.id}">
             <input
@@ -665,19 +717,20 @@
               maxlength="240"
               value="${escapeHtml(curVal)}"
               placeholder="${escapeHtml(item.placeholder || 'Escreva seu palpite...')}"
+              ${disAttr}
             />
-            <button type="submit" class="btn btn-primary">Salvar palpite</button>
+            <button type="submit" class="btn btn-primary" ${disAttr}>
+              ${isLocked ? 'Palpite definitivo ✓' : 'Salvar palpite'}
+            </button>
           </form>
         `;
       }
     }
 
-    const isSkipped = Boolean(myVote && myVote.skipped);
-    const hasVoted = Boolean(myVote && !myVote.skipped && myVote.choice);
-    const savedNote = hasVoted
-      ? `<div class="secret-saved-note">Palpite secreto salvo! Ninguém vê sua resposta.</div>`
+    const savedNote = isLocked
+      ? `<div class="secret-saved-note">Palpite definitivo salvo! Ninguém vê sua resposta e ela não pode mais ser alterada.</div>`
       : isSkipped
-      ? `<div class="secret-saved-note is-skipped">Você optou por pular este tema.</div>`
+      ? `<div class="secret-saved-note is-skipped">Você pulou este tema por enquanto — ainda pode votar depois na aba Votar.</div>`
       : '';
 
     const nextLabel =
@@ -742,15 +795,19 @@
           <span class="live-prompt-subtitle">${escapeHtml(subtitle)}</span>
           <h2 class="live-prompt-title">${escapeHtml(title)}</h2>
           ${controlsHtml}
-          <button
-            type="button"
-            class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
-            data-action="live-skip"
-            data-item-type="${item.type}"
-            data-item-id="${item.id}"
-          >
-            ${isSkipped ? 'Tema pulado ✓' : 'Pular este tema'}
-          </button>
+          ${
+            !isLocked
+              ? `<button
+                  type="button"
+                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
+                  data-action="live-skip"
+                  data-item-type="${item.type}"
+                  data-item-id="${item.id}"
+                >
+                  ${isSkipped ? 'Tema pulado ✓' : 'Pular este tema'}
+                </button>`
+              : ''
+          }
           ${savedNote}
         </article>
 
@@ -869,12 +926,14 @@
     const allDone = members.length > 0 && answered_count >= members.length;
 
     const isSkipped = Boolean(myVote && myVote.skipped);
-    const curChoice = myVote && !myVote.skipped ? myVote.choice : null;
+    const isLocked = Boolean(myVote && !myVote.skipped && myVote.choice);
+    const curChoice = isLocked ? myVote.choice : null;
+    const disAttr = isLocked ? 'disabled' : '';
 
-    const savedNote = curChoice
-      ? `<div class="secret-saved-note">Voto secreto registrado!</div>`
+    const savedNote = isLocked
+      ? `<div class="secret-saved-note">Voto definitivo registrado! Não pode mais ser alterado.</div>`
       : isSkipped
-      ? `<div class="secret-saved-note is-skipped">Você optou por pular esta previsão.</div>`
+      ? `<div class="secret-saved-note is-skipped">Você pulou esta previsão — ainda pode votar depois na aba Votar.</div>`
       : '';
 
     const hostDeck = member.is_host
@@ -921,8 +980,15 @@
         </div>
 
         <article class="live-prompt-card">
-          <span class="live-prompt-subtitle">Você concorda com essa previsão?</span>
+          <span class="live-prompt-subtitle">Você concorda? (voto definitivo)</span>
           <h2 class="live-prompt-title">“${escapeHtml(item.text)}”</h2>
+          ${
+            item.created_after_live
+              ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
+                  formatBrDate(item.created_at)
+                )}</span>`
+              : ''
+          }
 
           <div class="choice-pair">
             <button
@@ -932,6 +998,7 @@
               data-item-type="custom"
               data-item-id="${item.id}"
               data-choice="agree"
+              ${disAttr}
             >
               Concordo
             </button>
@@ -942,20 +1009,25 @@
               data-item-type="custom"
               data-item-id="${item.id}"
               data-choice="disagree"
+              ${disAttr}
             >
               Discordo
             </button>
           </div>
 
-          <button
-            type="button"
-            class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
-            data-action="live-skip"
-            data-item-type="custom"
-            data-item-id="${item.id}"
-          >
-            ${isSkipped ? 'Pulado / Em branco ✓' : 'Pular / Voto em branco'}
-          </button>
+          ${
+            !isLocked
+              ? `<button
+                  type="button"
+                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
+                  data-action="live-skip"
+                  data-item-type="custom"
+                  data-item-id="${item.id}"
+                >
+                  ${isSkipped ? 'Pulado / Em branco ✓' : 'Pular / Voto em branco'}
+                </button>`
+              : ''
+          }
 
           ${savedNote}
         </article>
@@ -988,18 +1060,21 @@
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
           </div>
-          <h2>Previsões trancadas!</h2>
+          <h2>Modo Live encerrado!</h2>
           <p>
-            Todos os palpites do grupo <strong>${escapeHtml(group.name)}</strong> foram salvos em segredo.
-            Você pode voltar quando quiser usando o código <strong>${escapeHtml(group.code)}</strong> e selecionando seu nome para rever suas escolhas.
+            Os palpites de <strong>${escapeHtml(group.name)}</strong> estão guardados em segredo.
+            Quem pulou temas, entrou depois ou quiser cadastrar novas previsões pós-Live (com data registrada) pode usar a aba <strong>Votar</strong>.
           </p>
           <div class="finished-actions">
-            <button type="button" class="btn btn-primary" data-action="open-summary">
+            <button type="button" class="btn btn-primary" data-action="open-board">
+              Votar / Nova previsão
+            </button>
+            <button type="button" class="btn btn-secondary" data-action="open-summary">
               Ver meus palpites
             </button>
             ${
               member.is_host
-                ? `<button type="button" class="btn btn-secondary" data-host-action="back_to_lobby">
+                ? `<button type="button" class="btn btn-ghost" data-host-action="back_to_lobby">
                     Voltar ao Lobby (Host)
                   </button>`
                 : ''
@@ -1010,7 +1085,308 @@
     `;
   }
 
-  // --- Private Summary ("Meus Palpites") ---
+  // --- PAINEL B: VOTAR FORA / DEPOIS DO LIVE ---
+
+  async function loadAndRenderBoard() {
+    const container = document.getElementById('board-container');
+    container.innerHTML = `<div class="empty-state"><p>Carregando temas...</p></div>`;
+    try {
+      const data = await DB.getGroupVotingBoard(state.session.groupId, state.session.memberId);
+      state.boardData = data;
+      renderBoard();
+    } catch (err) {
+      container.innerHTML = `<div class="empty-state"><h3>Erro ao carregar</h3><p>${escapeHtml(
+        err.message
+      )}</p></div>`;
+    }
+  }
+
+  function renderBoard() {
+    const data = state.boardData;
+    if (!data) return;
+
+    const countPending = (arr) =>
+      (arr || []).filter((i) => !(i.my_vote && !i.my_vote.skipped && i.my_vote.choice)).length;
+
+    const labels = {
+      relationship: `Relacionamento (${countPending(data.relationship)})`,
+      pregnancy: `Grávidas (${countPending(data.pregnancy)})`,
+      world: `Brasil & Mundo (${countPending(data.world)})`,
+      custom: `Personalizadas (${countPending(data.custom)})`,
+    };
+
+    document.querySelectorAll('#board-category-tabs .subfilter-btn').forEach((btn) => {
+      const cat = btn.dataset.boardCat;
+      btn.classList.toggle('active', cat === state.boardCategory);
+      if (labels[cat]) btn.textContent = labels[cat];
+    });
+
+    const container = document.getElementById('board-container');
+
+    if (state.boardCategory === 'relationship') {
+      const items = data.relationship || [];
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Nenhum nome em Relacionamento neste grupo</h3>
+            <p>${
+              state.session.isHost
+                ? 'Abra a aba Pessoas para cadastrar os nomes exclusivos desta sala.'
+                : 'O Host ainda não cadastrou os nomes de Relacionamento deste grupo.'
+            }</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="board-stack">${items
+        .map((p) => {
+          const sec = DB.RELATIONSHIP_SECTIONS[p.section];
+          const isLocked = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          return `
+            <article class="board-card">
+              <div class="board-card-head">
+                <h3 class="board-card-title">${escapeHtml(p.name)}</h3>
+                <span class="live-cat-pill">${escapeHtml(sec?.label || p.section)}</span>
+              </div>
+              ${
+                isLocked
+                  ? `<div class="locked-vote-banner">
+                      <span>Seu palpite: ${escapeHtml(
+                        DB.getChoiceLabel('relationship', p.my_vote.choice, p.section)
+                      )}</span>
+                      <span>Definitivo 🔒</span>
+                    </div>`
+                  : `<div class="choice-pair">
+                      ${(sec?.options || [])
+                        .map(
+                          (opt) => `
+                        <button
+                          type="button"
+                          class="choice-btn"
+                          data-board-vote="relationship"
+                          data-item-id="${p.id}"
+                          data-choice="${escapeHtml(opt.value)}"
+                        >
+                          ${escapeHtml(opt.label)}
+                        </button>`
+                        )
+                        .join('')}
+                    </div>`
+              }
+            </article>
+          `;
+        })
+        .join('')}</div>`;
+      return;
+    }
+
+    if (state.boardCategory === 'pregnancy') {
+      const items = data.pregnancy || [];
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <h3>Nenhum nome em Grávidas neste grupo</h3>
+            <p>${
+              state.session.isHost
+                ? 'Abra a aba Pessoas para cadastrar os nomes de Grávidas desta sala.'
+                : 'O Host ainda não cadastrou os nomes de Grávidas deste grupo.'
+            }</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="board-stack">${items
+        .map((p) => {
+          const isLocked = Boolean(p.my_vote && !p.my_vote.skipped && p.my_vote.choice);
+          return `
+            <article class="board-card">
+              <div class="board-card-head">
+                <h3 class="board-card-title">${escapeHtml(p.name)}</h3>
+              </div>
+              ${
+                isLocked
+                  ? `<div class="locked-vote-banner">
+                      <span>Seu palpite: ${escapeHtml(
+                        DB.getChoiceLabel('pregnancy', p.my_vote.choice)
+                      )}</span>
+                      <span>Definitivo 🔒</span>
+                    </div>`
+                  : `<div class="choice-pair">
+                      ${DB.PREGNANCY_OPTIONS.map(
+                        (opt) => `
+                        <button
+                          type="button"
+                          class="choice-btn"
+                          data-board-vote="pregnancy"
+                          data-item-id="${p.id}"
+                          data-choice="${escapeHtml(opt.value)}"
+                        >
+                          ${escapeHtml(opt.label)}
+                        </button>`
+                      ).join('')}
+                    </div>`
+              }
+            </article>
+          `;
+        })
+        .join('')}</div>`;
+      return;
+    }
+
+    if (state.boardCategory === 'world') {
+      const allItems = data.world || [];
+      const tags = [...new Set(allItems.map((i) => i.tag || 'Geral'))];
+      const filtered =
+        state.boardWorldTag === 'all'
+          ? allItems
+          : allItems.filter((i) => (i.tag || 'Geral') === state.boardWorldTag);
+
+      let tagBar = '';
+      if (tags.length > 1) {
+        tagBar = `
+          <div class="subfilter-bar" id="board-world-tags">
+            <button type="button" class="subfilter-btn ${state.boardWorldTag === 'all' ? 'active' : ''}" data-board-world-tag="all">Todos</button>
+            ${tags
+              .map(
+                (t) =>
+                  `<button type="button" class="subfilter-btn ${
+                    state.boardWorldTag === t ? 'active' : ''
+                  }" data-board-world-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML =
+        tagBar +
+        `<div class="board-stack">${filtered
+          .map((t) => {
+            const isLocked = Boolean(t.my_vote && !t.my_vote.skipped && t.my_vote.choice);
+            let body = '';
+            if (isLocked) {
+              body = `<div class="locked-vote-banner">
+                <span>Seu palpite: ${escapeHtml(t.my_vote.choice)}</span>
+                <span>Definitivo 🔒</span>
+              </div>`;
+            } else if (t.response_type === 'options') {
+              const opts = Array.isArray(t.options) ? t.options : [];
+              const cls = opts.length === 2 ? 'choice-pair' : 'choice-stack';
+              body = `<div class="${cls}">
+                ${opts
+                  .map(
+                    (opt) => `
+                  <button
+                    type="button"
+                    class="choice-btn"
+                    data-board-vote="world"
+                    data-item-id="${t.id}"
+                    data-choice="${escapeHtml(opt)}"
+                  >
+                    ${escapeHtml(opt)}
+                  </button>`
+                  )
+                  .join('')}
+              </div>`;
+            } else {
+              body = `
+                <form class="world-open-form" data-board-open-id="${t.id}">
+                  <input type="text" class="input" name="answer" maxlength="240" placeholder="${escapeHtml(
+                    t.placeholder || 'Escreva seu palpite...'
+                  )}" required />
+                  <button type="submit" class="btn btn-primary">Salvar</button>
+                </form>
+              `;
+            }
+
+            return `
+              <article class="board-card">
+                <div class="board-card-meta">
+                  <span class="live-cat-pill">${escapeHtml(t.tag || 'Geral')}</span>
+                </div>
+                <h3 class="board-card-title">${escapeHtml(t.title)}</h3>
+                ${body}
+              </article>
+            `;
+          })
+          .join('')}</div>`;
+      return;
+    }
+
+    // Personalizadas (com criação pós-Live com data + votação Concordo/Discordo definitiva!)
+    const customs = data.custom || [];
+    const postLiveHint = data.has_finished_live
+      ? 'Como o Live já aconteceu, novas previsões mostrarão a data de criação para toda a galera.'
+      : 'Escreva uma previsão secreta — ninguém saberá quem criou.';
+
+    const composerHtml = `
+      <div class="live-card" style="margin-bottom: 14px;">
+        <h2>Nova previsão personalizada</h2>
+        <p class="live-card-sub">${postLiveHint}</p>
+        <form id="board-custom-form">
+          <textarea
+            id="board-custom-textarea"
+            class="textarea"
+            maxlength="280"
+            placeholder="Escreva uma nova previsão para o grupo..."
+            required
+          ></textarea>
+          <div class="composer-footer">
+            <span class="char-count" id="board-custom-char">0 / 280</span>
+            <button type="submit" class="btn btn-primary" id="board-custom-submit">
+              Publicar previsão secreta
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    const listHtml =
+      data.phase === 'custom_submit'
+        ? `<div class="waiting-note">O grupo está no momento de envio do Modo Live — volte para a aba <strong>Live</strong>!</div>`
+        : customs.length === 0
+        ? `<div class="empty-state"><h3>Nenhuma previsão personalizada ainda</h3><p>Seja o primeiro a mandar uma previsão acima!</p></div>`
+        : `<div class="board-stack">${customs
+            .map((c) => {
+              const isLocked = Boolean(c.my_vote && !c.my_vote.skipped && c.my_vote.choice);
+              const dateBadge = c.created_after_live
+                ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
+                    formatBrDate(c.created_at)
+                  )}</span>`
+                : '';
+              return `
+                <article class="board-card">
+                  <div class="board-card-meta">
+                    <span class="live-cat-pill anon-pill">Autor oculto</span>
+                    ${dateBadge}
+                  </div>
+                  <h3 class="board-card-title">“${escapeHtml(c.text)}”</h3>
+                  ${
+                    isLocked
+                      ? `<div class="locked-vote-banner">
+                          <span>Seu voto: ${escapeHtml(
+                            DB.getChoiceLabel('custom', c.my_vote.choice)
+                          )}</span>
+                          <span>Definitivo 🔒</span>
+                        </div>`
+                      : `<div class="choice-pair">
+                          <button type="button" class="choice-btn" data-board-vote="custom" data-item-id="${c.id}" data-choice="agree">
+                            Concordo
+                          </button>
+                          <button type="button" class="choice-btn" data-board-vote="custom" data-item-id="${c.id}" data-choice="disagree">
+                            Discordo
+                          </button>
+                        </div>`
+                  }
+                </article>
+              `;
+            })
+            .join('')}</div>`;
+
+    container.innerHTML = composerHtml + listHtml;
+  }
+
+  // --- PAINEL C: MEUS PALPITES (100% PRIVADO) ---
 
   async function loadAndRenderMySummary() {
     const container = document.getElementById('summary-container');
@@ -1082,9 +1458,15 @@
       html += `<section class="summary-section"><h3 class="summary-section-title">Seus votos em Personalizadas</h3><div class="summary-list">`;
       for (const r of data.custom_votes) {
         const ans = r.skipped ? 'Pulado / Em branco' : DB.getChoiceLabel('custom', r.choice);
+        const dateBadge = r.created_after_live
+          ? `<div class="summary-sub">Criada pós-Live em ${escapeHtml(formatBrDate(r.created_at))}</div>`
+          : '';
         html += `
           <div class="summary-row">
-            <div class="summary-q">“${escapeHtml(r.text)}”</div>
+            <div>
+              <div class="summary-q">“${escapeHtml(r.text)}”</div>
+              ${dateBadge}
+            </div>
             <span class="summary-answer ${r.skipped ? 'is-skipped' : ''}">${escapeHtml(ans)}</span>
           </div>
         `;
@@ -1095,10 +1477,16 @@
     if (data.my_custom_predictions && data.my_custom_predictions.length > 0) {
       html += `<section class="summary-section"><h3 class="summary-section-title">Previsões personalizadas que você escreveu</h3><div class="summary-list">`;
       for (const c of data.my_custom_predictions) {
+        const dateTag = c.created_after_live
+          ? `<div class="summary-sub">Criada pós-Live em ${escapeHtml(formatBrDate(c.created_at))}</div>`
+          : '';
         html += `
           <div class="summary-row">
-            <div class="summary-q">“${escapeHtml(c.text)}”</div>
-            <span class="summary-answer">Enviada por você</span>
+            <div>
+              <div class="summary-q">“${escapeHtml(c.text)}”</div>
+              ${dateTag}
+            </div>
+            <span class="summary-answer">Sua previsão</span>
           </div>
         `;
       }
@@ -1109,12 +1497,135 @@
       html = `
         <div class="empty-state">
           <h3>Você ainda não registrou palpites neste grupo</h3>
-          <p>Participe do Modo Live com a galera e todas as suas escolhas vão aparecer salvas aqui!</p>
+          <p>Participe do Modo Live ou use a aba Votar — suas escolhas ficarão salvas aqui!</p>
         </div>
       `;
     }
 
     container.innerHTML = html;
+  }
+
+  // --- PAINEL D: PESSOAS DO GRUPO (EXCLUSIVO DO HOST) ---
+
+  async function loadAndRenderHostPeople() {
+    const container = document.getElementById('host-people-container');
+    container.innerHTML = `<div class="empty-state"><p>Carregando nomes do grupo...</p></div>`;
+    try {
+      const data = await DB.hostListGroupPeople(state.session.groupId, state.session.memberId);
+      state.hostPeopleData = data;
+      renderHostPeople();
+    } catch (err) {
+      container.innerHTML = `<div class="empty-state"><h3>Erro ao carregar</h3><p>${escapeHtml(
+        err.message
+      )}</p></div>`;
+    }
+  }
+
+  function renderHostPeople() {
+    const container = document.getElementById('host-people-container');
+    const data = state.hostPeopleData || { relationship: [], pregnancy: [] };
+
+    const groupedRel = new Map(SECTION_ORDER.map((s) => [s, []]));
+    for (const p of data.relationship || []) {
+      if (groupedRel.has(p.section)) groupedRel.get(p.section).push(p);
+    }
+
+    const relListHtml = SECTION_ORDER.map((secKey) => {
+      const label = DB.RELATIONSHIP_SECTIONS[secKey]?.label || secKey;
+      const items = groupedRel.get(secKey) || [];
+      if (items.length === 0) return '';
+      return `
+        <div style="margin-top: 14px;">
+          <div class="presence-head">
+            <h3>${escapeHtml(label)}</h3>
+            <span class="presence-count">${items.length}</span>
+          </div>
+          <div class="people-list">
+            ${items
+              .map(
+                (p) => `
+              <div class="people-item-row">
+                <span class="people-item-name">${escapeHtml(p.name)}</span>
+                <button type="button" class="btn btn-danger-soft btn-sm" data-host-del-rel="${p.id}">
+                  Excluir
+                </button>
+              </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const pregListHtml =
+      (data.pregnancy || []).length === 0
+        ? `<p class="entry-hint">Nenhum nome em Grávidas ainda.</p>`
+        : `<div class="people-list" style="margin-top: 12px;">
+            ${data.pregnancy
+              .map(
+                (p) => `
+              <div class="people-item-row">
+                <span class="people-item-name">${escapeHtml(p.name)}</span>
+                <button type="button" class="btn btn-danger-soft btn-sm" data-host-del-preg="${p.id}">
+                  Excluir
+                </button>
+              </div>`
+              )
+              .join('')}
+          </div>`;
+
+    container.innerHTML = `
+      <div class="live-stack">
+        <button type="button" class="btn btn-secondary" data-action="back-to-live-tab">
+          ← Voltar para o Modo Live
+        </button>
+
+        <div class="live-card">
+          <h2>Relacionamento (${(data.relationship || []).length})</h2>
+          <p class="live-card-sub">Adicione um ou vários nomes por linha (ou separados por vírgula).</p>
+          <form class="people-form-stack" id="host-add-rel-form">
+            <div>
+              <label for="host-rel-section">Seção</label>
+              <select id="host-rel-section" class="select">
+                <option value="solteiros">Solteiros (Vai namorar / Vai ficar solteiro)</option>
+                <option value="namorando">Namorando (Vai noivar / Vai terminar)</option>
+                <option value="noivos">Noivos (Vai casar / Vai terminar)</option>
+                <option value="casados">Casados (Vai ficar junto / Vai divorciar)</option>
+              </select>
+            </div>
+            <div>
+              <label for="host-rel-names">Nome(s)</label>
+              <textarea
+                id="host-rel-names"
+                class="textarea"
+                placeholder="Ex:&#10;Lucas&#10;Mariana&#10;Ana & Rafael"
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Adicionar em Relacionamento</button>
+          </form>
+          ${relListHtml || '<p class="entry-hint">Nenhum nome em Relacionamento ainda.</p>'}
+        </div>
+
+        <div class="live-card">
+          <h2>Grávidas (${(data.pregnancy || []).length})</h2>
+          <p class="live-card-sub">Nomes exclusivos deste grupo para votar se vai ou não engravidar.</p>
+          <form class="people-form-stack" id="host-add-preg-form">
+            <div>
+              <label for="host-preg-names">Nome(s)</label>
+              <textarea
+                id="host-preg-names"
+                class="textarea"
+                placeholder="Ex:&#10;Beatriz&#10;Carla&#10;Patrícia"
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Adicionar em Grávidas</button>
+          </form>
+          ${pregListHtml}
+        </div>
+      </div>
+    `;
   }
 
   // --- Event Binding ---
@@ -1141,8 +1652,13 @@
     }
   }
 
+  function switchView(view) {
+    state.activeView = view;
+    renderActiveView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function bindEvents() {
-    // Entry mode tabs
     document.querySelectorAll('[data-entry-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.entryMode = btn.dataset.entryMode;
@@ -1150,7 +1666,6 @@
       });
     });
 
-    // Resume saved session (1-tap reconnect)
     document.getElementById('resume-session-btn').addEventListener('click', async () => {
       const saved = loadSavedSession();
       if (!saved) return;
@@ -1165,7 +1680,6 @@
       }
     });
 
-    // Lookup group by code
     document.getElementById('lookup-group-form').addEventListener('submit', (e) => {
       e.preventDefault();
       lookupByCode(document.getElementById('group-code-input').value);
@@ -1177,7 +1691,6 @@
       document.getElementById('group-code-input').focus();
     });
 
-    // Pick existing member name (reconnect)
     document.getElementById('existing-members-list').addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-pick-member-id]');
       if (!btn || !state.foundGroup) return;
@@ -1193,7 +1706,6 @@
       }
     });
 
-    // Join as new member
     document.getElementById('join-new-member-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.foundGroup) return;
@@ -1223,7 +1735,6 @@
       }
     });
 
-    // Create new group (becomes Host)
     document.getElementById('create-group-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const gInput = document.getElementById('create-group-name-input');
@@ -1249,7 +1760,6 @@
       }
     });
 
-    // Topbar actions
     document.getElementById('topbar-code-btn').addEventListener('click', () => {
       if (!state.session) return;
       copyText(state.session.groupCode, `Código ${state.session.groupCode} copiado!`);
@@ -1258,13 +1768,6 @@
     document.getElementById('leave-group-btn').addEventListener('click', () => {
       leaveGroupSession();
     });
-
-    // View tabs (Desktop + Mobile bottom nav)
-    const switchView = (view) => {
-      state.activeView = view;
-      renderActiveView();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
 
     document.getElementById('desktop-group-nav').addEventListener('click', (e) => {
       const btn = e.target.closest('.cat-tab');
@@ -1276,7 +1779,7 @@
       if (btn) switchView(btn.dataset.view);
     });
 
-    // Delegated clicks inside Live Stage
+    // --- Live Stage Events ---
     const stageEl = document.getElementById('live-stage-container');
 
     stageEl.addEventListener('change', (e) => {
@@ -1297,7 +1800,6 @@
     });
 
     stageEl.addEventListener('submit', async (e) => {
-      // Open-text live vote
       if (e.target.id === 'live-open-vote-form') {
         e.preventDefault();
         const itemId = Number(e.target.dataset.itemId);
@@ -1313,14 +1815,13 @@
             choice: answer,
             skipped: false,
           });
-          showToast('Palpite secreto salvo!', 'success');
+          showToast('Palpite definitivo salvo!', 'success');
           await pollOnce(true);
         } catch (err) {
           showToast(err.message, 'error');
         }
       }
 
-      // Custom prediction submission during custom_submit phase
       if (e.target.id === 'live-custom-submit-form') {
         e.preventDefault();
         const ta = document.getElementById('live-custom-textarea');
@@ -1348,7 +1849,6 @@
     });
 
     stageEl.addEventListener('click', async (e) => {
-      // Toggle world tag filter in Host Lobby
       const tagBtn = e.target.closest('[data-toggle-tag]');
       if (tagBtn) {
         const tag = tagBtn.dataset.toggleTag;
@@ -1360,7 +1860,6 @@
         return;
       }
 
-      // Host Live Control Actions
       const hostBtn = e.target.closest('[data-host-action]');
       if (hostBtn) {
         const action = hostBtn.dataset.hostAction;
@@ -1384,14 +1883,12 @@
       if (action === 'copy-code') {
         copyText(state.session.groupCode, `Código ${state.session.groupCode} copiado!`);
       }
-
       if (action === 'copy-link') {
         copyText(getInviteUrl(state.session.groupCode), 'Link de convite copiado!');
       }
-
-      if (action === 'open-summary') {
-        switchView('summary');
-      }
+      if (action === 'open-summary') switchView('summary');
+      if (action === 'open-board') switchView('board');
+      if (action === 'open-host-people') switchView('people');
 
       if (action === 'host-start-live') {
         const cfg = state.hostConfig;
@@ -1405,7 +1902,7 @@
           return;
         }
         if (cfg.includeWorld && Array.isArray(cfg.selectedTags) && cfg.selectedTags.length === 0) {
-          showToast('Selecione pelo menos um assunto de Brasil e Mundo (ou desmarque a categoria).', 'error');
+          showToast('Selecione pelo menos um assunto de Brasil e Mundo.', 'error');
           return;
         }
         actionBtn.disabled = true;
@@ -1435,6 +1932,7 @@
             choice,
             skipped: false,
           });
+          showToast('Palpite definitivo salvo!', 'success');
           await pollOnce(true);
         } catch (err) {
           showToast(err.message, 'error');
@@ -1455,16 +1953,206 @@
         }
       }
     });
-  }
 
-  // --- Init ---
+    // --- Post-Live Voting Board Events ---
+    document.getElementById('board-category-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-board-cat]');
+      if (!btn) return;
+      state.boardCategory = btn.dataset.boardCat;
+      renderBoard();
+    });
+
+    const boardEl = document.getElementById('board-container');
+
+    boardEl.addEventListener('input', (e) => {
+      if (e.target.id === 'board-custom-textarea') {
+        const c = document.getElementById('board-custom-char');
+        if (c) c.textContent = `${e.target.value.length} / 280`;
+      }
+    });
+
+    boardEl.addEventListener('click', async (e) => {
+      const tagBtn = e.target.closest('[data-board-world-tag]');
+      if (tagBtn) {
+        state.boardWorldTag = tagBtn.dataset.boardWorldTag;
+        renderBoard();
+        return;
+      }
+
+      const voteBtn = e.target.closest('[data-board-vote]');
+      if (!voteBtn) return;
+      const itemType = voteBtn.dataset.boardVote;
+      const itemId = Number(voteBtn.dataset.itemId);
+      const choice = voteBtn.dataset.choice;
+      voteBtn.disabled = true;
+      try {
+        await DB.submitLiveVote(state.session.groupId, state.session.memberId, itemType, itemId, {
+          choice,
+          skipped: false,
+        });
+        showToast('Palpite definitivo salvo!', 'success');
+        await loadAndRenderBoard();
+      } catch (err) {
+        showToast(err.message, 'error');
+        voteBtn.disabled = false;
+      }
+    });
+
+    boardEl.addEventListener('submit', async (e) => {
+      const openForm = e.target.closest('form[data-board-open-id]');
+      if (openForm) {
+        e.preventDefault();
+        const itemId = Number(openForm.dataset.boardOpenId);
+        const answer = openForm.querySelector('input[name="answer"]').value.trim();
+        if (!answer) return;
+        try {
+          await DB.submitLiveVote(state.session.groupId, state.session.memberId, 'world', itemId, {
+            choice: answer,
+            skipped: false,
+          });
+          showToast('Palpite definitivo salvo!', 'success');
+          await loadAndRenderBoard();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+        return;
+      }
+
+      if (e.target.id === 'board-custom-form') {
+        e.preventDefault();
+        const ta = document.getElementById('board-custom-textarea');
+        const btn = document.getElementById('board-custom-submit');
+        const text = ta.value.trim();
+        if (text.length < 5) {
+          showToast('Escreva uma previsão com pelo menos 5 caracteres.', 'error');
+          ta.focus();
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const created = await DB.submitGroupCustomPrediction(
+            state.session.groupId,
+            state.session.memberId,
+            text
+          );
+          ta.value = '';
+          showToast(
+            created.created_after_live
+              ? 'Previsão pós-Live publicada com data registrada!'
+              : 'Previsão secreta publicada!',
+            'success'
+          );
+          await loadAndRenderBoard();
+        } catch (err) {
+          showToast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    });
+
+    // --- Host People Manager Events ---
+    const peopleEl = document.getElementById('host-people-container');
+
+    peopleEl.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-action="back-to-live-tab"]')) {
+        switchView('live');
+        pollOnce(true);
+        return;
+      }
+
+      const delRel = e.target.closest('[data-host-del-rel]');
+      if (delRel) {
+        if (!window.confirm('Remover esta pessoa de Relacionamento?')) return;
+        try {
+          await DB.hostDeleteRelationshipPerson(
+            state.session.groupId,
+            state.session.memberId,
+            Number(delRel.dataset.hostDelRel)
+          );
+          await loadAndRenderHostPeople();
+          pollOnce(true);
+          showToast('Removido de Relacionamento.');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+        return;
+      }
+
+      const delPreg = e.target.closest('[data-host-del-preg]');
+      if (delPreg) {
+        if (!window.confirm('Remover esta pessoa de Grávidas?')) return;
+        try {
+          await DB.hostDeletePregnancyPerson(
+            state.session.groupId,
+            state.session.memberId,
+            Number(delPreg.dataset.hostDelPreg)
+          );
+          await loadAndRenderHostPeople();
+          pollOnce(true);
+          showToast('Removido de Grávidas.');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    });
+
+    peopleEl.addEventListener('submit', async (e) => {
+      if (e.target.id === 'host-add-rel-form') {
+        e.preventDefault();
+        const section = document.getElementById('host-rel-section').value;
+        const ta = document.getElementById('host-rel-names');
+        const names = parseBulkNames(ta.value);
+        if (names.length === 0) {
+          showToast('Digite pelo menos um nome.', 'error');
+          return;
+        }
+        try {
+          const res = await DB.hostAddRelationshipPeople(
+            state.session.groupId,
+            state.session.memberId,
+            section,
+            names
+          );
+          ta.value = '';
+          await loadAndRenderHostPeople();
+          pollOnce(true);
+          showToast(`${res.inserted_count} nome(s) adicionado(s) em Relacionamento!`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+
+      if (e.target.id === 'host-add-preg-form') {
+        e.preventDefault();
+        const ta = document.getElementById('host-preg-names');
+        const names = parseBulkNames(ta.value);
+        if (names.length === 0) {
+          showToast('Digite pelo menos um nome.', 'error');
+          return;
+        }
+        try {
+          const res = await DB.hostAddPregnancyPeople(
+            state.session.groupId,
+            state.session.memberId,
+            names
+          );
+          ta.value = '';
+          await loadAndRenderHostPeople();
+          pollOnce(true);
+          showToast(`${res.inserted_count} nome(s) adicionado(s) em Grávidas!`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      }
+    });
+  }
 
   function init() {
     bindEvents();
     renderShell();
     renderEntryScreen();
 
-    // Se abriu por link de convite (?grupo=CODIGO), já busca o grupo automaticamente!
     const params = new URLSearchParams(window.location.search);
     const inviteCode = params.get('grupo') || params.get('code');
     if (inviteCode) {

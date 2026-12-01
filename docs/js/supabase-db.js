@@ -270,6 +270,71 @@
     });
   }
 
+  async function getGroupVotingBoard(groupId, memberId) {
+    return sbFetch('rpc/get_group_voting_board', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+      },
+    });
+  }
+
+  async function hostListGroupPeople(groupId, memberId) {
+    return sbFetch('rpc/host_list_group_people', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+      },
+    });
+  }
+
+  async function hostAddRelationshipPeople(groupId, memberId, section, names) {
+    return sbFetch('rpc/host_add_relationship_people', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_section: section,
+        p_names: names,
+      },
+    });
+  }
+
+  async function hostDeleteRelationshipPerson(groupId, memberId, personId) {
+    return sbFetch('rpc/host_delete_relationship_person', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_person_id: Number(personId),
+      },
+    });
+  }
+
+  async function hostAddPregnancyPeople(groupId, memberId, names) {
+    return sbFetch('rpc/host_add_pregnancy_people', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_names: names,
+      },
+    });
+  }
+
+  async function hostDeletePregnancyPerson(groupId, memberId, personId) {
+    return sbFetch('rpc/host_delete_pregnancy_person', {
+      method: 'POST',
+      body: {
+        p_group_id: Number(groupId),
+        p_member_id: Number(memberId),
+        p_person_id: Number(personId),
+      },
+    });
+  }
+
   // --- Admin Catalog & Groups ---
 
   async function listRelationshipPeople(groupId = null) {
@@ -514,6 +579,12 @@
     submitLiveVote,
     submitGroupCustomPrediction,
     getMyGroupSummary,
+    getGroupVotingBoard,
+    hostListGroupPeople,
+    hostAddRelationshipPeople,
+    hostDeleteRelationshipPerson,
+    hostAddPregnancyPeople,
+    hostDeletePregnancyPerson,
     getAdminState,
     adminListGroups,
     adminDeleteGroup,

@@ -184,8 +184,14 @@
             <span class="live-dot hidden" id="desktop-live-dot" aria-hidden="true"></span>
             Modo Live
           </button>
+          <button type="button" class="cat-tab" data-view="board" id="desktop-tab-board">
+            Votar
+          </button>
           <button type="button" class="cat-tab" data-view="summary" id="desktop-tab-summary">
             Meus Palpites
+          </button>
+          <button type="button" class="cat-tab hidden" data-view="people" id="desktop-tab-people">
+            Pessoas do Grupo
           </button>
         </nav>
 
@@ -194,13 +200,37 @@
           <div id="live-stage-container"></div>
         </div>
 
-        <!-- PAINEL B: MEUS PALPITES (100% PRIVADO) -->
+        <!-- PAINEL B: VOTAR FORA / DEPOIS DO LIVE -->
+        <div id="panel-board" class="hidden">
+          <div class="category-head">
+            <h2>Votar &amp; Novas Previsões</h2>
+            <p>Vote no que ainda ficou pendente ou crie novas previsões. Depois de votar, o palpite é definitivo.</p>
+          </div>
+          <div class="subfilter-bar" id="board-category-tabs" role="tablist" aria-label="Categorias para votar">
+            <button type="button" class="subfilter-btn active" data-board-cat="relationship">Relacionamento</button>
+            <button type="button" class="subfilter-btn" data-board-cat="pregnancy">Grávidas</button>
+            <button type="button" class="subfilter-btn" data-board-cat="world">Brasil &amp; Mundo</button>
+            <button type="button" class="subfilter-btn" data-board-cat="custom">Personalizadas</button>
+          </div>
+          <div id="board-container"></div>
+        </div>
+
+        <!-- PAINEL C: MEUS PALPITES (100% PRIVADO) -->
         <div id="panel-summary" class="hidden">
           <div class="category-head">
             <h2>Meus Palpites</h2>
             <p>Apenas você vê o que respondeu. Os palpites dos amigos ficam em segredo até o fim do ano.</p>
           </div>
           <div id="summary-container"></div>
+        </div>
+
+        <!-- PAINEL D: PESSOAS DO GRUPO (EXCLUSIVO DO HOST) -->
+        <div id="panel-people" class="hidden">
+          <div class="category-head">
+            <h2>Pessoas do Grupo</h2>
+            <p>Cadastre os nomes de Relacionamento e Grávidas exclusivos desta sala. Você pode adicionar mais nomes a qualquer momento.</p>
+          </div>
+          <div id="host-people-container"></div>
         </div>
       </div>
     </section>
@@ -216,15 +246,31 @@
         <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
         <path d="M4.93 19.07a10 10 0 0 1 0-14.14"/>
       </svg>
-      <span class="bottom-tab-label">Modo Live</span>
+      <span class="bottom-tab-label">Live</span>
       <span class="live-dot-badge hidden" id="bottom-live-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="bottom-tab" data-view="board" id="bottom-tab-board">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"/>
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+      </svg>
+      <span class="bottom-tab-label">Votar</span>
     </button>
     <button type="button" class="bottom-tab" data-view="summary" id="bottom-tab-summary">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M9 11l3 3L22 4"/>
         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
       </svg>
-      <span class="bottom-tab-label">Meus Palpites</span>
+      <span class="bottom-tab-label">Meus</span>
+    </button>
+    <button type="button" class="bottom-tab hidden" data-view="people" id="bottom-tab-people">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <line x1="19" y1="8" x2="19" y2="14"/>
+        <line x1="22" y1="11" x2="16" y2="11"/>
+      </svg>
+      <span class="bottom-tab-label">Pessoas</span>
     </button>
   </nav>
 
