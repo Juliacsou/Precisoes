@@ -1,61 +1,69 @@
 :root {
-  /* Surfaces & Paper Palette */
-  --bg-paper: hsl(37, 47%, 97%);
-  --bg-subtle: hsl(36, 32%, 94%);
-  --bg-surface: #ffffff;
-  --bg-surface-hover: hsl(38, 40%, 99%);
-  --bg-ink: hsl(24, 12%, 11%);
-  --bg-ink-soft: hsl(24, 10%, 17%);
+  /* Surfaces — Warm Organic Cream Canvas */
+  --bg-paper: #FAF4EB;
+  --bg-subtle: #F2E8D9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #FFFDF9;
+  --bg-ink: #1F192E;
+  --bg-ink-soft: #2D2442;
 
   /* Ink & Typography Colors */
-  --ink-primary: hsl(24, 12%, 11%);
-  --ink-secondary: hsl(25, 7%, 35%);
-  --ink-muted: hsl(26, 6%, 52%);
-  --ink-on-dark: hsl(38, 38%, 96%);
-  --ink-on-dark-muted: hsl(34, 14%, 72%);
+  --ink-primary: #1D1824;
+  --ink-secondary: #534A5E;
+  --ink-muted: #847991;
+  --ink-on-dark: #FFFBF4;
+  --ink-on-dark-muted: #C6BDD4;
 
   /* Borders & Dividers */
-  --border-subtle: hsl(34, 24%, 88%);
-  --border-strong: hsl(32, 20%, 79%);
+  --border-subtle: #EAE0D2;
+  --border-strong: #D9CCB9;
 
-  /* Semantic & Festive Editorial Accents */
-  --accent-coral: hsl(11, 61%, 49%);
-  --accent-coral-hover: hsl(11, 63%, 42%);
-  --accent-coral-soft: hsl(12, 76%, 95%);
+  /* Organic Shapes Playful Palette */
+  --accent-coral: #FF622D;
+  --accent-coral-hover: #E64E1C;
+  --accent-coral-soft: #FFF0E8;
 
-  --accent-emerald: hsl(160, 56%, 27%);
-  --accent-emerald-hover: hsl(160, 58%, 22%);
-  --accent-emerald-soft: hsl(156, 44%, 93%);
+  --accent-emerald: #19B263;
+  --accent-emerald-hover: #139652;
+  --accent-emerald-soft: #E6F9EE;
 
-  --accent-wine: hsl(350, 50%, 44%);
-  --accent-wine-hover: hsl(350, 54%, 37%);
-  --accent-wine-soft: hsl(350, 68%, 95%);
+  --accent-wine: #EC2F7B;
+  --accent-wine-hover: #D11F68;
+  --accent-wine-soft: #FEEAF2;
 
-  --accent-gold: hsl(40, 66%, 38%);
-  --accent-gold-soft: hsl(42, 65%, 93%);
+  --accent-violet: #6B3CF0;
+  --accent-violet-hover: #582CD6;
+  --accent-violet-soft: #F1ECFE;
 
-  --accent-stone: hsl(25, 6%, 36%);
-  --accent-stone-soft: hsl(34, 18%, 92%);
+  --accent-gold: #D98A00;
+  --accent-sun: #FFD43B;
+  --accent-gold-soft: #FFF6D6;
+
+  --accent-sky: #24A5F2;
+  --accent-sky-soft: #E8F6FF;
+
+  --accent-stone: #5C5366;
+  --accent-stone-soft: #EFE8DC;
 
   /* Typography */
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', sans-serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
-  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 10px 28px -14px rgba(28, 25, 23, 0.1);
-  --shadow-float: 0 12px 32px -8px rgba(28, 25, 23, 0.2);
+  /* Tactile Graphic Shadows */
+  --shadow-sm: 0 2px 0 rgba(29, 24, 36, 0.05), 0 4px 12px -4px rgba(29, 24, 36, 0.06);
+  --shadow-card: 0 3px 0 rgba(29, 24, 36, 0.06), 0 14px 32px -16px rgba(29, 24, 36, 0.14);
+  --shadow-float: 0 14px 34px -8px rgba(31, 25, 46, 0.28);
 
-  /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  /* Organic Radii */
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
   --radius-pill: 999px;
 
   /* Safe area & Layout */
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --bottom-nav-height: 66px;
+  --bottom-nav-height: 70px;
 
   /* Transitions */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -81,24 +89,10 @@ body {
   min-height: 100dvh;
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--ink-primary);
   background-color: var(--bg-paper);
-  background-image:
-    radial-gradient(ellipse 110% 45% at 50% -10%, rgba(200, 75, 49, 0.06), transparent 70%),
-    radial-gradient(ellipse 75% 40% at 92% 8%, rgba(168, 123, 34, 0.06), transparent 65%);
   overflow-x: clip;
-}
-
-/* Subtle tactile paper grain overlay */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.026;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 body > * {
@@ -109,9 +103,9 @@ body > * {
 h1, h2, h3, h4 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-primary);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 p {
@@ -139,11 +133,11 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.48;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-coral);
+  outline: 2.5px solid var(--accent-violet);
   outline-offset: 2px;
 }
 
@@ -159,19 +153,38 @@ button:disabled {
   border: 0;
 }
 
-/* Shared Buttons — Mobile-first 44px+ touch targets */
+/* Crisp SVG Icon Helper */
+.ico {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  vertical-align: -0.14em;
+}
+
+.ico-lg {
+  width: 20px;
+  height: 20px;
+}
+
+.ico-sm {
+  width: 15px;
+  height: 15px;
+}
+
+/* Shared Buttons — Organic Tactile Pills (44px+ touch targets) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  padding: 11px 18px;
-  font-weight: 600;
+  min-height: 48px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 11px 20px;
+  font-weight: 700;
   font-size: 15px;
-  line-height: 1.2;
+  line-height: 1.15;
   text-decoration: none;
   transition:
     background-color var(--dur-fast) var(--ease-out),
@@ -182,13 +195,13 @@ button:disabled {
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: translateY(1.5px) scale(0.985);
 }
 
 .btn-primary {
   background: var(--accent-coral);
   color: #ffffff;
-  box-shadow: 0 2px 8px -2px rgba(200, 75, 49, 0.35);
+  box-shadow: 0 3px 0 #CC4113, 0 8px 18px -6px rgba(255, 98, 45, 0.45);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -198,6 +211,7 @@ button:disabled {
 .btn-dark {
   background: var(--bg-ink);
   color: var(--ink-on-dark);
+  box-shadow: 0 3px 0 #100C18;
 }
 
 .btn-dark:hover:not(:disabled) {
@@ -208,6 +222,7 @@ button:disabled {
   background: var(--bg-surface);
   color: var(--ink-primary);
   border-color: var(--border-strong);
+  box-shadow: 0 2px 0 rgba(29, 24, 36, 0.06);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -236,10 +251,41 @@ button:disabled {
 }
 
 .btn-sm {
-  min-height: 38px;
-  padding: 8px 13px;
+  min-height: 40px;
+  padding: 8px 15px;
   font-size: 13.5px;
-  border-radius: var(--radius-sm);
+}
+
+/* Compact Icon-Only Buttons (44px accessible touch target) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.icon-btn-danger {
+  border-color: transparent;
+  background: var(--accent-wine-soft);
+  color: var(--accent-wine);
+}
+
+.icon-btn-danger:hover:not(:disabled) {
+  background: var(--accent-wine);
+  color: #ffffff;
 }
 
 /* Shared Inputs — 16px on mobile prevents iOS Safari auto-zoom */
@@ -247,11 +293,11 @@ button:disabled {
 .select,
 .textarea {
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   background: var(--bg-surface);
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 11px 14px;
+  padding: 11px 15px;
   font-size: 16px;
   color: var(--ink-primary);
   transition:
@@ -268,21 +314,21 @@ button:disabled {
 .select:focus,
 .textarea:focus {
   outline: none;
-  border-color: var(--accent-coral);
-  box-shadow: 0 0 0 3px rgba(200, 75, 49, 0.14);
+  border-color: var(--accent-violet);
+  box-shadow: 0 0 0 3.5px rgba(107, 60, 240, 0.14);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 96px;
+  min-height: 92px;
 }
 
-/* Toast Notification — Mobile-first centered above bottom bar */
+/* Toast Notification */
 .toast-container {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 12px);
+  bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 14px);
   z-index: 100;
   display: flex;
   flex-direction: column;
@@ -294,19 +340,19 @@ button:disabled {
 .toast {
   pointer-events: auto;
   width: 100%;
-  max-width: 380px;
+  max-width: 360px;
   background: var(--bg-ink);
   color: var(--ink-on-dark);
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  font-size: 14px;
-  font-weight: 500;
+  padding: 12px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13.5px;
+  font-weight: 600;
   box-shadow: var(--shadow-float);
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 10px;
+  gap: 8px;
   animation: toastIn 220ms var(--ease-out);
 }
 
@@ -323,7 +369,7 @@ button:disabled {
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(10px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -334,29 +380,31 @@ button:disabled {
 /* Empty State */
 .empty-state {
   text-align: center;
-  padding: 32px 18px;
+  padding: 32px 20px;
   background: var(--bg-surface);
-  border: 1.5px dashed var(--border-strong);
+  border: 2px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
 
 .empty-state h3 {
   font-size: 17px;
-  margin-bottom: 6px;
 }
 
 .empty-state p {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--ink-muted);
-  max-width: 400px;
-  margin: 0 auto;
+  max-width: 340px;
 }
 
 @media (min-width: 768px) {
   .btn {
-    min-height: 42px;
-    font-size: 14px;
+    min-height: 44px;
+    font-size: 14.5px;
   }
 
   .input,
@@ -367,15 +415,13 @@ button:disabled {
 
   .toast-container {
     left: auto;
-    right: 20px;
-    bottom: 20px;
+    right: 22px;
+    bottom: 22px;
     align-items: flex-end;
-    max-width: 360px;
+    max-width: 340px;
   }
 
   .toast {
     width: auto;
-    text-align: left;
-    justify-content: flex-start;
   }
 }

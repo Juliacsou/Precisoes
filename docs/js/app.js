@@ -70,40 +70,79 @@
     return dt.toISOString();
   }
 
+  // Crisp uniform SVG icon set (zero emojis!)
+  const ICONS = {
+    lock: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="3"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    crown: '<path d="M3 18h18l-2-11-4.5 4.5L12 5 9.5 11.5 5 7 3 18Z"/>',
+    heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>',
+    sparkle: '<path d="M12 3l1.9 4.7L19 9.5l-4.2 3 1.4 5L12 14.8 7.8 17.5l1.4-5L5 9.5l5.1-1.8L12 3Z"/>',
+    play: '<polygon points="6 4 20 12 6 20 6 4"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    arrowLeft: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    arrowRight: '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+    skipForward: '<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/>',
+    rotateCcw: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    thumbsUp: '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14Z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>',
+    thumbsDown: '<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10Z"/><path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>',
+    send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  };
+
+  function ico(name, extraClass = '') {
+    const body = ICONS[name] || '';
+    return `<svg class="ico${extraClass ? ` ${extraClass}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+
   function buildDeadlineBannerHtml(voteDeadline, deadlinePassed) {
     if (!voteDeadline) return '';
     const dateLabel = formatBrDate(voteDeadline);
     if (deadlinePassed) {
-      return `<div class="deadline-banner is-closed">Prazo encerrado em ${escapeHtml(
-        dateLabel
-      )} — palpites já feitos estão travados 🔒</div>`;
+      return `<span class="status-pill is-closed">${ico('lock', 'ico-sm')} Travado (${escapeHtml(dateLabel)})</span>`;
     }
-    return `<div class="deadline-banner">Você pode alterar seus palpites até ${escapeHtml(
-      dateLabel
-    )} (23:59)</div>`;
+    return `<span class="status-pill is-deadline">${ico('calendar', 'ico-sm')} Até ${escapeHtml(dateLabel)}</span>`;
   }
 
   function buildHostDeadlineCardHtml(voteDeadline, deadlinePassed, formId) {
     const val = toDateInputValue(voteDeadline);
     const statusText = voteDeadline
       ? deadlinePassed
-        ? `Prazo encerrado em ${formatBrDate(voteDeadline)} — votos já feitos estão travados.`
-        : `Alterações liberadas até ${formatBrDate(voteDeadline)} às 23:59.`
-      : 'Sem data limite definida — os amigos podem alterar palpites livremente.';
+        ? `Travado desde ${formatBrDate(voteDeadline)}`
+        : `Alterável até ${formatBrDate(voteDeadline)}`
+      : 'Sem prazo';
     return `
       <div class="live-card">
-        <h2>Prazo limite para alterar votos</h2>
-        <p class="live-card-sub">${escapeHtml(statusText)}</p>
+        <div class="live-card-head" style="margin-bottom: 10px;">
+          <h2>${ico('calendar')} Prazo de edição</h2>
+          <span class="status-pill ${deadlinePassed ? 'is-closed' : 'is-deadline'}" style="padding: 4px 10px;">
+            ${escapeHtml(statusText)}
+          </span>
+        </div>
         <form class="deadline-form-row" data-deadline-form id="${formId}">
-          <input type="date" class="input" name="deadline_date" value="${escapeHtml(val)}" />
-          <div class="deadline-actions-row">
-            <button type="submit" class="btn btn-dark btn-sm">Salvar prazo</button>
-            ${
-              voteDeadline
-                ? `<button type="button" class="btn btn-secondary btn-sm" data-clear-deadline>Remover prazo</button>`
-                : ''
-            }
-          </div>
+          <input type="date" class="input" name="deadline_date" value="${escapeHtml(val)}" aria-label="Data limite" />
+          <button type="submit" class="btn btn-dark btn-sm" aria-label="Salvar prazo">
+            ${ico('check', 'ico-sm')}
+            Salvar
+          </button>
+          ${
+            voteDeadline
+              ? `<button type="button" class="icon-btn" data-clear-deadline aria-label="Remover prazo" title="Remover prazo">
+                  ${ico('x', 'ico-sm')}
+                </button>`
+              : ''
+          }
         </form>
       </div>
     `;
@@ -111,9 +150,9 @@
 
   function buildVisibilityBannerHtml(anonymousVotes) {
     if (anonymousVotes) {
-      return `<div class="visibility-banner is-anon">🔒 Respostas anônimas ativadas — resultados mostram apenas a quantidade de votos.</div>`;
+      return `<span class="status-pill is-anon">${ico('lock', 'ico-sm')} Anônimo</span>`;
     }
-    return `<div class="visibility-banner is-open">👀 Votos abertos — resultados mostram quem votou em cada opção.</div>`;
+    return `<span class="status-pill is-open">${ico('eye', 'ico-sm')} Votos abertos</span>`;
   }
 
   function buildHostAnonymousCardHtml(anonymousVotes) {
@@ -122,16 +161,9 @@
       <div class="live-card">
         <div class="mode-toggle-row">
           <div class="mode-toggle-copy">
-            <span class="mode-toggle-badge ${isAnon ? 'is-anon' : 'is-open'}">
-              ${isAnon ? '🔒 Anônimo ativado' : '👀 Votos abertos'}
-            </span>
-            <h2>Respostas anônimas</h2>
-            <p class="live-card-sub" style="margin-bottom: 0;">
-              ${
-                isAnon
-                  ? 'Ao encerrar cada tema no Live, mostra apenas quantos votos teve cada opção (sem revelar nomes).'
-                  : 'Mostra o nome de quem votou em cada opção ao encerrar cada tema no Live e deixa os votos expostos depois do Live.'
-              }
+            <h2>${ico(isAnon ? 'lock' : 'eye')} Respostas anônimas</h2>
+            <p class="mode-toggle-desc">
+              ${isAnon ? 'Mostra só quantidades' : 'Mostra quem votou'}
             </p>
           </div>
           <button
@@ -155,10 +187,10 @@
 
   function formatCustomCountText(choice, count) {
     if (choice === 'agree') {
-      return count === 1 ? '1 pessoa concorda' : `${count} pessoas concordam`;
+      return count === 1 ? '1 concorda' : `${count} concordam`;
     }
     if (choice === 'disagree') {
-      return count === 1 ? '1 pessoa discorda' : `${count} pessoas discordam`;
+      return count === 1 ? '1 discorda' : `${count} discordam`;
     }
     return `${DB.getChoiceLabel('custom', choice)}: ${formatVotesWord(count)}`;
   }
@@ -218,7 +250,6 @@
           voters: Array.isArray(match?.voters) ? match.voters : [],
         };
       });
-      // Append any legacy/unexpected choices if present
       breakdown.forEach((b) => {
         const key = String(b.choice || '').trim().toLowerCase();
         if (key && !usedKeys.has(key)) {
@@ -233,7 +264,6 @@
       return rows;
     }
 
-    // Open text world question
     return breakdown.map((b) => ({
       value: b.choice,
       label: b.choice,
@@ -255,7 +285,7 @@
 
     let rowsHtml = '';
     if (isOpenText && rows.length === 0) {
-      rowsHtml = `<div class="reveal-empty-note">Nenhum palpite registrado nesta rodada.</div>`;
+      rowsHtml = `<div class="reveal-empty-note">Sem votos nesta rodada</div>`;
     } else {
       rowsHtml = rows
         .map((r) => {
@@ -265,8 +295,8 @@
           const countLabel =
             item.type === 'custom'
               ? formatCustomCountText(r.value, r.count)
-              : `${formatVotesWord(r.count)}${totalVotes > 0 ? ` (${pct}%)` : ''}`;
-          const mainLabel = item.type === 'custom' ? countLabel : escapeHtml(r.label);
+              : `${formatVotesWord(r.count)}${totalVotes > 0 ? ` · ${pct}%` : ''}`;
+          const mainLabel = item.type === 'custom' ? escapeHtml(countLabel) : escapeHtml(r.label);
           const rightBadge =
             item.type === 'custom'
               ? totalVotes > 0
@@ -288,7 +318,7 @@
               <div class="reveal-option-top">
                 <span class="reveal-option-label">
                   ${mainLabel}
-                  ${isMine ? '<span class="reveal-mine-tag">Seu voto</span>' : ''}
+                  ${isMine ? '<span class="reveal-mine-tag">Você</span>' : ''}
                 </span>
                 <span class="reveal-option-count">${rightBadge}</span>
               </div>
@@ -307,16 +337,17 @@
         ? `<div class="reveal-skipped-note">${
             !anonymousVotes && skippedVoters.length > 0
               ? `Pularam (${skippedCount}): ${escapeHtml(skippedVoters.join(', '))}`
-              : `Pularam esta rodada: ${skippedCount}`
+              : `Pularam: ${skippedCount}`
           }</div>`
         : '';
 
     return `
       <div class="reveal-results-panel">
         <div class="reveal-header">
-          <span class="reveal-title">Resultado da votação</span>
+          <span class="reveal-title">Resultado</span>
           <span class="reveal-mode-pill ${anonymousVotes ? 'is-anon' : 'is-open'}">
-            ${anonymousVotes ? '🔒 Modo Anônimo' : '👀 Votos Abertos'}
+            ${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')}
+            ${anonymousVotes ? 'Anônimo' : 'Aberto'}
           </span>
         </div>
         ${rowsHtml}
@@ -382,7 +413,7 @@
     return `
       <div class="board-results-box">
         <div class="board-results-head">
-          <span>${anonymousVotes ? 'Placar anônimo' : 'Votos da galera'}</span>
+          <span>${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')} ${anonymousVotes ? 'Placar' : 'Votos'}</span>
           <span>${escapeHtml(formatVotesWord(totalVotes))}</span>
         </div>
         ${rowsHtml}
@@ -462,11 +493,11 @@
 
   function getPhaseLabel(phase) {
     const map = {
-      lobby: 'Aguardando início',
-      voting: 'Modo Live ao vivo',
-      custom_submit: 'Criando previsões personalizadas',
-      custom_vote: 'Votando previsões personalizadas',
-      finished: 'Live encerrado · Votação pós-Live aberta',
+      lobby: 'Lobby',
+      voting: 'Ao vivo',
+      custom_submit: 'Personalizadas',
+      custom_vote: 'Votando',
+      finished: 'Encerrado',
     };
     return map[phase] || 'Sala ativa';
   }
@@ -677,19 +708,19 @@
 
       if (members.length > 0) {
         wrap.classList.remove('hidden');
-        newLabel.textContent = 'Não está na lista? Digite seu nome';
+        newLabel.textContent = 'Ou entre com novo nome';
         listEl.innerHTML = members
           .map(
             (m) => `
           <button type="button" class="member-pick-btn" data-pick-member-id="${m.id}">
             <span>${escapeHtml(m.name)}</span>
-            ${m.is_host ? '<span class="host-mini-badge">Host</span>' : ''}
+            ${m.is_host ? `<span class="host-crown" title="Host">${ico('crown', 'ico-sm')}</span>` : ''}
           </button>`
           )
           .join('');
       } else {
         wrap.classList.add('hidden');
-        newLabel.textContent = 'Digite seu nome para entrar';
+        newLabel.textContent = 'Seu nome';
       }
     }
   }
@@ -725,14 +756,14 @@
         const answeredCls = showAnswered && m.has_answered ? 'is-answered' : '';
         const icon = showAnswered
           ? m.has_answered
-            ? '<span aria-hidden="true">✓</span>'
+            ? ico('check', 'ico-sm')
             : '<span class="status-dot' + (m.is_online ? ' online' : '') + '"></span>'
           : '<span class="status-dot' + (m.is_online ? ' online' : '') + '"></span>';
         return `
           <span class="presence-chip ${answeredCls}">
             ${icon}
             <span>${escapeHtml(m.name)}</span>
-            ${m.is_host ? '<span class="host-mini-badge">Host</span>' : ''}
+            ${m.is_host ? `<span class="host-crown" title="Host">${ico('crown', 'ico-sm')}</span>` : ''}
           </span>
         `;
       })
@@ -747,26 +778,16 @@
       const chipsEl = document.getElementById('lobby-presence-chips');
       const countEl = document.getElementById('lobby-presence-count');
       if (chipsEl) chipsEl.innerHTML = renderPresenceChipsHtml(members, false);
-      if (countEl) {
-        countEl.textContent =
-          members.length === 1 ? '1 pessoa na sala' : `${members.length} pessoas na sala`;
-      }
+      if (countEl) countEl.textContent = String(members.length);
       return;
     }
 
     if (phase === 'custom_submit') {
       const countEl = document.getElementById('custom-submitted-count');
-      if (countEl) {
-        const n = data.custom_submitted_count || 0;
-        countEl.textContent =
-          n === 0
-            ? 'Nenhuma enviada ainda'
-            : n === 1
-            ? '1 enviada pelo grupo'
-            : `${n} enviadas pelo grupo`;
-      }
+      const n = data.custom_submitted_count || 0;
+      if (countEl) countEl.textContent = `${n} enviada${n === 1 ? '' : 's'}`;
       const hostStatus = document.getElementById('host-deck-status');
-      if (hostStatus) hostStatus.textContent = `${data.custom_submitted_count || 0} enviada(s)`;
+      if (hostStatus) hostStatus.textContent = `${n} enviada${n === 1 ? '' : 's'}`;
       return;
     }
 
@@ -776,16 +797,14 @@
       const allDone = total > 0 && answered >= total;
 
       const countEl = document.getElementById('voting-answered-count');
-      if (countEl) countEl.textContent = `${answered} de ${total} responderam`;
+      if (countEl) countEl.textContent = `${answered}/${total}`;
 
       const chipsEl = document.getElementById('voting-presence-chips');
       if (chipsEl) chipsEl.innerHTML = renderPresenceChipsHtml(members, true);
 
       const hostStatus = document.getElementById('host-deck-status');
       if (hostStatus) {
-        hostStatus.textContent = allDone
-          ? 'Todos responderam!'
-          : `${answered} de ${total} responderam`;
+        hostStatus.textContent = allDone ? 'Todos votaram' : `${answered}/${total}`;
       }
 
       const nextBtn = document.getElementById('host-next-btn');
@@ -823,26 +842,11 @@
     const hostSection = member.is_host
       ? `
         <div class="live-card">
-          <h2>Montar sala e iniciar Modo Live</h2>
-          <p class="live-card-sub">
-            Os nomes de Relacionamento e Grávidas são exclusivos deste grupo. Cadastre os nomes da sua galera antes de começar (e você pode adicionar mais depois!).
-          </p>
-
-          <div class="lobby-setup-banner">
-            <div>
-              <strong>${
-                noGroupPeople
-                  ? 'Passo 1: Cadastre os nomes deste grupo'
-                  : `Nomes do grupo: ${catalog.relationship} em Relacionamento · ${catalog.pregnancy} em Grávidas`
-              }</strong>
-              <p>${
-                noGroupPeople
-                  ? 'Adicione quem está Solteiro, Namorando, Noivo, Casado e quem entra na lista de Grávidas.'
-                  : 'Você pode adicionar ou editar nomes a qualquer momento.'
-              }</p>
-            </div>
-            <button type="button" class="btn btn-dark btn-sm" data-action="open-host-people">
-              ${noGroupPeople ? '+ Cadastrar nomes do grupo' : 'Gerenciar nomes do grupo'}
+          <div class="live-card-head">
+            <h2>${ico('play')} Iniciar Live</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="open-host-people">
+              ${ico('sliders', 'ico-sm')}
+              ${noGroupPeople ? 'Cadastrar nomes' : 'Nomes'}
             </button>
           </div>
 
@@ -850,31 +854,28 @@
             <label class="config-item">
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-rel" ${state.hostConfig.includeRelationship ? 'checked' : ''} />
-                <div>
-                  <strong>Relacionamento (deste grupo)</strong>
-                  <span>${catalog.relationship} pessoa(s) cadastrada(s)</span>
-                </div>
+                <span class="config-cat-ico cat-rel">${ico('heart')}</span>
+                <strong>Relacionamento</strong>
               </div>
+              <span class="config-count-pill">${catalog.relationship}</span>
             </label>
 
             <label class="config-item">
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-preg" ${state.hostConfig.includePregnancy ? 'checked' : ''} />
-                <div>
-                  <strong>Grávidas (deste grupo)</strong>
-                  <span>${catalog.pregnancy} pessoa(s) cadastrada(s)</span>
-                </div>
+                <span class="config-cat-ico cat-preg">${ico('star')}</span>
+                <strong>Grávidas</strong>
               </div>
+              <span class="config-count-pill">${catalog.pregnancy}</span>
             </label>
 
             <label class="config-item">
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-world" ${state.hostConfig.includeWorld ? 'checked' : ''} />
-                <div>
-                  <strong>Brasil e Mundo</strong>
-                  <span>${catalog.world} tema(s) disponível(is)</span>
-                </div>
+                <span class="config-cat-ico cat-world">${ico('globe')}</span>
+                <strong>Brasil &amp; Mundo</strong>
               </div>
+              <span class="config-count-pill">${catalog.world}</span>
             </label>
 
             ${
@@ -895,47 +896,53 @@
             <label class="config-item">
               <div class="config-item-left">
                 <input type="checkbox" id="cfg-custom" ${state.hostConfig.includeCustom ? 'checked' : ''} />
-                <div>
-                  <strong>Momento Previsões Personalizadas</strong>
-                  <span>Todos escrevem em segredo e depois votam ao vivo</span>
-                </div>
+                <span class="config-cat-ico cat-custom">${ico('sparkle')}</span>
+                <strong>Personalizadas</strong>
               </div>
             </label>
           </div>
 
-          <button type="button" class="btn btn-primary" style="width: 100%; min-height: 50px;" data-action="host-start-live">
-            Iniciar Modo Live agora
+          <button type="button" class="btn btn-primary" style="width: 100%; min-height: 52px;" data-action="host-start-live">
+            ${ico('play')}
+            Iniciar Modo Live
           </button>
         </div>
       `
       : `
         <div class="waiting-note">
-          <strong>Aguardando o Host iniciar o Modo Live...</strong><br />
-          Assim que começar, a primeira previsão aparece automaticamente aqui na sua tela.
+          ${ico('clock')}
+          <span>Aguardando o Host iniciar...</span>
         </div>
       `;
+
+    const guestStatusPills = !member.is_host
+      ? `<div class="status-pills-row">
+          ${buildVisibilityBannerHtml(group.anonymous_votes)}
+          ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}
+        </div>`
+      : '';
 
     return `
       <div class="live-stack">
         <div class="code-hero-card">
-          <div class="code-hero-label">Código do grupo</div>
+          <div class="code-hero-label">Código da sala</div>
           <div class="code-hero-value">${escapeHtml(group.code)}</div>
           <div class="code-hero-actions">
             <button type="button" class="btn btn-on-dark btn-sm" data-action="copy-code">
-              Copiar código
+              ${ico('copy', 'ico-sm')}
+              Código
             </button>
             <button type="button" class="btn btn-on-dark btn-sm" data-action="copy-link">
-              Copiar link
+              ${ico('link', 'ico-sm')}
+              Link
             </button>
           </div>
         </div>
 
         <div class="live-card">
           <div class="presence-head">
-            <h3>Participantes na sala</h3>
-            <span class="presence-count" id="lobby-presence-count">
-              ${members.length === 1 ? '1 pessoa na sala' : `${members.length} pessoas na sala`}
-            </span>
+            <h3>${ico('users')} Na sala</h3>
+            <span class="presence-count" id="lobby-presence-count">${members.length}</span>
           </div>
           <div class="presence-chips" id="lobby-presence-chips">
             ${renderPresenceChipsHtml(members, false)}
@@ -946,8 +953,7 @@
           member.is_host
             ? `${buildHostAnonymousCardHtml(group.anonymous_votes)}
                ${buildHostDeadlineCardHtml(group.vote_deadline, group.deadline_passed, 'lobby-deadline-form')}`
-            : `${buildVisibilityBannerHtml(group.anonymous_votes)}
-               ${buildDeadlineBannerHtml(group.vote_deadline, group.deadline_passed)}`
+            : guestStatusPills
         }
 
         ${hostSection}
@@ -958,7 +964,7 @@
   function buildVotingHtml(data) {
     const { group, session, current_item: item, current_results: results, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
-      return `<div class="empty-state"><h3>Carregando previsão...</h3></div>`;
+      return `<div class="empty-state"><h3>Carregando...</h3></div>`;
     }
 
     const num = session.current_index + 1;
@@ -974,14 +980,16 @@
     const disAttr = isLocked ? 'disabled' : '';
 
     let badgeLabel = '';
-    let subtitle = '';
+    let badgeCls = '';
+    let badgeIcon = 'star';
     let title = '';
     let controlsHtml = '';
 
     if (item.type === 'relationship') {
       const sec = DB.RELATIONSHIP_SECTIONS[item.section];
-      badgeLabel = `Relacionamento · ${sec?.label || item.section}`;
-      subtitle = isRevealed ? 'Votação encerrada' : 'Qual é o seu palpite?';
+      badgeLabel = sec?.label || 'Relacionamento';
+      badgeCls = 'cat-rel';
+      badgeIcon = 'heart';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
@@ -1008,7 +1016,8 @@
       `;
     } else if (item.type === 'pregnancy') {
       badgeLabel = 'Grávidas';
-      subtitle = isRevealed ? 'Votação encerrada' : 'Vai engravidar?';
+      badgeCls = 'cat-preg';
+      badgeIcon = 'star';
       title = item.name;
       controlsHtml = `
         <div class="choice-pair">
@@ -1032,8 +1041,9 @@
         </div>
       `;
     } else if (item.type === 'world') {
-      badgeLabel = `Brasil & Mundo · ${item.tag || 'Geral'}`;
-      subtitle = isRevealed ? 'Votação encerrada' : 'Dê seu palpite';
+      badgeLabel = item.tag || 'Mundo';
+      badgeCls = 'cat-world';
+      badgeIcon = 'globe';
       title = item.title;
 
       if (item.response_type === 'options') {
@@ -1071,39 +1081,36 @@
               name="answer"
               maxlength="240"
               value="${escapeHtml(curVal)}"
-              placeholder="${escapeHtml(item.placeholder || 'Escreva seu palpite...')}"
+              placeholder="${escapeHtml(item.placeholder || 'Seu palpite...')}"
               ${disAttr}
             />
             <button type="submit" class="btn btn-primary" ${disAttr}>
-              ${isLocked ? 'Travado 🔒' : hasVoted ? 'Atualizar palpite' : 'Salvar palpite'}
+              ${isLocked ? `${ico('lock', 'ico-sm')} Travado` : `${ico('check', 'ico-sm')} ${hasVoted ? 'Atualizar' : 'Salvar'}`}
             </button>
           </form>
         `;
       }
     }
 
-    const deadlineNote = group.vote_deadline
-      ? ` Você pode alterar até ${formatBrDate(group.vote_deadline)}.`
-      : ' Você ainda pode trocar sua escolha se quiser.';
-
-    const savedNote = isLocked
-      ? `<div class="secret-saved-note">Prazo encerrado — palpite travado 🔒</div>`
+    const savedPill = isLocked
+      ? `<span class="saved-pill is-locked">${ico('lock', 'ico-sm')} Travado</span>`
       : hasVoted
-      ? `<div class="secret-saved-note">Palpite salvo!${deadlineNote}</div>`
+      ? `<span class="saved-pill">${ico('check', 'ico-sm')} Salvo</span>`
       : isSkipped
-      ? `<div class="secret-saved-note is-skipped">Você pulou este tema por enquanto — ainda pode votar depois na aba Votar.</div>`
+      ? `<span class="saved-pill is-skipped">${ico('skipForward', 'ico-sm')} Pulado</span>`
       : '';
 
     const nextLabel =
       num < total
-        ? 'Próxima pergunta →'
+        ? `Próxima ${ico('arrowRight', 'ico-sm')}`
         : session.include_custom
-        ? 'Ir para Personalizadas →'
-        : 'Finalizar Live →';
+        ? `Personalizadas ${ico('arrowRight', 'ico-sm')}`
+        : `Finalizar ${ico('check', 'ico-sm')}`;
 
     const hostAnonPillHtml = `
       <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
-        ${anonymousVotes ? '🔒 Anônimo: Ativado' : '👀 Anônimo: Desativado'}
+        ${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')}
+        ${anonymousVotes ? 'Anônimo' : 'Aberto'}
       </button>
     `;
 
@@ -1112,12 +1119,12 @@
         ? `
           <div class="host-deck">
             <div class="host-deck-head">
-              <span class="host-deck-label">Controle do Host</span>
-              <span class="host-deck-status" id="host-deck-status">Votação encerrada · Resultado na tela</span>
+              <span class="host-deck-label">${ico('crown', 'ico-sm')} Host</span>
+              <span class="host-deck-status" id="host-deck-status">Resultado na tela</span>
             </div>
             <div class="host-deck-main-row">
-              <button type="button" class="btn btn-on-dark" data-host-action="unreveal">
-                Reabrir votação
+              <button type="button" class="btn btn-on-dark btn-host-icon" data-host-action="unreveal" aria-label="Reabrir votação" title="Reabrir votação">
+                ${ico('rotateCcw')}
               </button>
               <button type="button" id="host-next-btn" class="btn btn-host-next all-done" data-host-action="next">
                 ${nextLabel}
@@ -1131,10 +1138,10 @@
                 data-host-action="prev"
                 ${session.current_index === 0 ? 'disabled' : ''}
               >
-                ← Anterior
+                ${ico('arrowLeft', 'ico-sm')} Anterior
               </button>
               <button type="button" class="host-text-btn" data-host-action="finish">
-                Encerrar Live
+                ${ico('flag', 'ico-sm')} Encerrar
               </button>
             </div>
           </div>
@@ -1142,19 +1149,21 @@
         : `
           <div class="host-deck">
             <div class="host-deck-head">
-              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-label">${ico('crown', 'ico-sm')} Host</span>
               <span class="host-deck-status" id="host-deck-status">
-                ${allDone ? 'Todos responderam!' : `${answered_count} de ${members.length} responderam`}
+                ${allDone ? 'Todos votaram' : `${answered_count}/${members.length}`}
               </span>
             </div>
             <div class="host-deck-main-row">
               <button
                 type="button"
-                class="btn btn-on-dark"
+                class="btn btn-on-dark btn-host-icon"
                 data-host-action="prev"
+                aria-label="Voltar"
+                title="Voltar"
                 ${session.current_index === 0 ? 'disabled' : ''}
               >
-                ← Voltar
+                ${ico('arrowLeft')}
               </button>
               <button
                 type="button"
@@ -1162,55 +1171,57 @@
                 class="btn btn-host-next ${allDone ? 'all-done' : ''}"
                 data-host-action="reveal"
               >
+                ${ico('eye', 'ico-sm')}
                 Encerrar votação
               </button>
             </div>
             <div class="host-deck-secondary">
               ${hostAnonPillHtml}
               <button type="button" class="host-text-btn" data-host-action="next">
-                Pular sem resultado →
+                ${ico('skipForward', 'ico-sm')} Pular
               </button>
               <button type="button" class="host-text-btn" data-host-action="goto_custom_submit">
-                Ir para Personalizadas
+                ${ico('sparkle', 'ico-sm')} Personalizadas
               </button>
               <button type="button" class="host-text-btn" data-host-action="finish">
-                Encerrar Live
+                ${ico('flag', 'ico-sm')} Encerrar
               </button>
             </div>
           </div>
         `
       : isRevealed
-      ? `<div class="waiting-note">Aguardando o Host avançar para a próxima pergunta...</div>`
+      ? `<div class="waiting-note">${ico('clock')} <span>Aguardando próxima...</span></div>`
       : '';
 
     const cardBodyHtml = isRevealed
       ? buildRevealResultsHtml(item, results, anonymousVotes, myVote)
       : `
           ${controlsHtml}
-          ${
-            !isLocked
-              ? `<button
-                  type="button"
-                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
-                  data-action="live-skip"
-                  data-item-type="${item.type}"
-                  data-item-id="${item.id}"
-                >
-                  ${isSkipped ? 'Tema pulado ✓' : 'Pular este tema'}
-                </button>`
-              : ''
-          }
-          ${savedNote}
+          <div class="prompt-footer-row">
+            ${
+              !isLocked
+                ? `<button
+                    type="button"
+                    class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
+                    data-action="live-skip"
+                    data-item-type="${item.type}"
+                    data-item-id="${item.id}"
+                  >
+                    ${ico('skipForward', 'ico-sm')}
+                    ${isSkipped ? 'Pulado' : 'Pular'}
+                  </button>`
+                : '<span></span>'
+            }
+            ${savedPill}
+          </div>
         `;
 
     const presenceCardHtml = !isRevealed
       ? `
         <div class="live-card">
           <div class="presence-head">
-            <h3>Status da sala (votos ocultos até encerrar)</h3>
-            <span class="presence-count" id="voting-answered-count">
-              ${answered_count} de ${members.length} responderam
-            </span>
+            <h3>${ico('users')} Sala</h3>
+            <span class="presence-count" id="voting-answered-count">${answered_count}/${members.length}</span>
           </div>
           <div class="presence-chips" id="voting-presence-chips">
             ${renderPresenceChipsHtml(members, true)}
@@ -1223,8 +1234,8 @@
       <div class="live-stack">
         <div class="live-progress-bar-wrap">
           <div class="live-progress-meta">
-            <span class="live-cat-pill">${escapeHtml(badgeLabel)}</span>
-            <span>${num} de ${total}</span>
+            <span class="live-cat-pill ${badgeCls}">${ico(badgeIcon, 'ico-sm')} ${escapeHtml(badgeLabel)}</span>
+            <span>${num}/${total}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" style="width: ${pct}%"></div>
@@ -1232,7 +1243,6 @@
         </div>
 
         <article class="live-prompt-card">
-          <span class="live-prompt-subtitle">${escapeHtml(subtitle)}</span>
           <h2 class="live-prompt-title">${escapeHtml(title)}</h2>
           ${cardBodyHtml}
         </article>
@@ -1252,59 +1262,52 @@
       ? `
         <div class="host-deck">
           <div class="host-deck-head">
-            <span class="host-deck-label">Controle do Host</span>
+            <span class="host-deck-label">${ico('crown', 'ico-sm')} Host</span>
             <span class="host-deck-status" id="host-deck-status">
-              ${custom_submitted_count} enviada(s)
+              ${custom_submitted_count} enviada${custom_submitted_count === 1 ? '' : 's'}
             </span>
           </div>
           <button type="button" class="btn btn-host-next all-done" style="width: 100%;" data-host-action="start_custom_vote">
-            Encerrar envios e começar votação →
+            Votar personalizadas ${ico('arrowRight', 'ico-sm')}
           </button>
           <div class="host-deck-secondary">
             <button type="button" class="host-text-btn" data-host-action="finish">
-              Finalizar sem votar personalizadas
+              ${ico('flag', 'ico-sm')} Encerrar Live
             </button>
           </div>
         </div>
       `
       : `
         <div class="waiting-note">
-          Quando o Host encerrar o tempo de envio, as previsões vão aparecer uma por uma (sem mostrar o autor) para todos votarem!
+          ${ico('clock')}
+          <span>Aguardando o Host iniciar a votação...</span>
         </div>
       `;
 
     return `
       <div class="live-stack">
         <div class="live-progress-meta">
-          <span class="live-cat-pill anon-pill">Momento Personalizadas • Autor oculto</span>
+          <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} Personalizadas</span>
           <span id="custom-submitted-count">
-            ${
-              custom_submitted_count === 0
-                ? 'Nenhuma enviada ainda'
-                : custom_submitted_count === 1
-                ? '1 enviada pelo grupo'
-                : `${custom_submitted_count} enviadas pelo grupo`
-            }
+            ${custom_submitted_count} enviada${custom_submitted_count === 1 ? '' : 's'}
           </span>
         </div>
 
         <div class="live-card">
-          <h2>Escreva previsões personalizadas</h2>
-          <p class="live-card-sub">
-            Mande quantas previsões quiser sobre a galera ou o ano. Na votação ninguém vai saber quem escreveu!
-          </p>
+          <h2 style="margin-bottom: 10px;">${ico('sparkle')} Sua previsão</h2>
           <form id="live-custom-submit-form">
             <textarea
               id="live-custom-textarea"
               class="textarea"
               maxlength="280"
-              placeholder="Ex: Alguém da sala vai mudar de cidade antes de julho..."
+              placeholder="Escreva uma previsão (autor oculto)..."
               required
             ></textarea>
             <div class="composer-footer">
-              <span class="char-count" id="live-custom-char">0 / 280</span>
-              <button type="submit" class="btn btn-primary" id="live-custom-send-btn">
-                Enviar previsão secreta
+              <span class="char-count" id="live-custom-char">0/280</span>
+              <button type="submit" class="btn btn-primary btn-sm" id="live-custom-send-btn">
+                ${ico('send', 'ico-sm')}
+                Enviar
               </button>
             </div>
           </form>
@@ -1315,7 +1318,7 @@
             ? `
           <div class="live-card">
             <div class="presence-head">
-              <h3>Suas previsões enviadas (só você vê)</h3>
+              <h3>${ico('bookmark')} Enviadas por você</h3>
               <span class="presence-count">${myList.length}</span>
             </div>
             <ul class="my-customs-list">
@@ -1333,7 +1336,7 @@
   function buildCustomVoteHtml(data) {
     const { group, session, current_item: item, current_results: results, my_vote: myVote, member, members, answered_count } = data;
     if (!item) {
-      return `<div class="empty-state"><h3>Carregando previsão personalizada...</h3></div>`;
+      return `<div class="empty-state"><h3>Carregando...</h3></div>`;
     }
 
     const num = session.custom_index + 1;
@@ -1349,23 +1352,23 @@
     const curChoice = hasVoted ? myVote.choice : null;
     const disAttr = isLocked ? 'disabled' : '';
 
-    const deadlineNote = group.vote_deadline
-      ? ` Você pode alterar até ${formatBrDate(group.vote_deadline)}.`
-      : ' Você ainda pode trocar sua escolha se quiser.';
-
-    const savedNote = isLocked
-      ? `<div class="secret-saved-note">Prazo encerrado — voto travado 🔒</div>`
+    const savedPill = isLocked
+      ? `<span class="saved-pill is-locked">${ico('lock', 'ico-sm')} Travado</span>`
       : hasVoted
-      ? `<div class="secret-saved-note">Voto registrado!${deadlineNote}</div>`
+      ? `<span class="saved-pill">${ico('check', 'ico-sm')} Salvo</span>`
       : isSkipped
-      ? `<div class="secret-saved-note is-skipped">Você pulou esta previsão — ainda pode votar depois na aba Votar.</div>`
+      ? `<span class="saved-pill is-skipped">${ico('skipForward', 'ico-sm')} Pulado</span>`
       : '';
 
-    const nextLabel = num < total ? 'Próxima previsão →' : 'Finalizar Live ✓';
+    const nextLabel =
+      num < total
+        ? `Próxima ${ico('arrowRight', 'ico-sm')}`
+        : `Finalizar ${ico('check', 'ico-sm')}`;
 
     const hostAnonPillHtml = `
       <button type="button" class="host-anon-pill ${anonymousVotes ? '' : 'is-open'}" data-toggle-anonymous>
-        ${anonymousVotes ? '🔒 Anônimo: Ativado' : '👀 Anônimo: Desativado'}
+        ${ico(anonymousVotes ? 'lock' : 'eye', 'ico-sm')}
+        ${anonymousVotes ? 'Anônimo' : 'Aberto'}
       </button>
     `;
 
@@ -1374,12 +1377,12 @@
         ? `
           <div class="host-deck">
             <div class="host-deck-head">
-              <span class="host-deck-label">Controle do Host</span>
-              <span class="host-deck-status" id="host-deck-status">Votação encerrada · Resultado na tela</span>
+              <span class="host-deck-label">${ico('crown', 'ico-sm')} Host</span>
+              <span class="host-deck-status" id="host-deck-status">Resultado na tela</span>
             </div>
             <div class="host-deck-main-row">
-              <button type="button" class="btn btn-on-dark" data-host-action="unreveal">
-                Reabrir votação
+              <button type="button" class="btn btn-on-dark btn-host-icon" data-host-action="unreveal" aria-label="Reabrir votação" title="Reabrir votação">
+                ${ico('rotateCcw')}
               </button>
               <button type="button" id="host-next-btn" class="btn btn-host-next all-done" data-host-action="next">
                 ${nextLabel}
@@ -1393,10 +1396,10 @@
                 data-host-action="prev"
                 ${session.custom_index === 0 ? 'disabled' : ''}
               >
-                ← Anterior
+                ${ico('arrowLeft', 'ico-sm')} Anterior
               </button>
               <button type="button" class="host-text-btn" data-host-action="finish">
-                Encerrar Live
+                ${ico('flag', 'ico-sm')} Encerrar
               </button>
             </div>
           </div>
@@ -1404,19 +1407,21 @@
         : `
           <div class="host-deck">
             <div class="host-deck-head">
-              <span class="host-deck-label">Controle do Host</span>
+              <span class="host-deck-label">${ico('crown', 'ico-sm')} Host</span>
               <span class="host-deck-status" id="host-deck-status">
-                ${allDone ? 'Todos votaram!' : `${answered_count} de ${members.length} responderam`}
+                ${allDone ? 'Todos votaram' : `${answered_count}/${members.length}`}
               </span>
             </div>
             <div class="host-deck-main-row">
               <button
                 type="button"
-                class="btn btn-on-dark"
+                class="btn btn-on-dark btn-host-icon"
                 data-host-action="prev"
+                aria-label="Voltar"
+                title="Voltar"
                 ${session.custom_index === 0 ? 'disabled' : ''}
               >
-                ← Voltar
+                ${ico('arrowLeft')}
               </button>
               <button
                 type="button"
@@ -1424,22 +1429,23 @@
                 class="btn btn-host-next ${allDone ? 'all-done' : ''}"
                 data-host-action="reveal"
               >
+                ${ico('eye', 'ico-sm')}
                 Encerrar votação
               </button>
             </div>
             <div class="host-deck-secondary">
               ${hostAnonPillHtml}
               <button type="button" class="host-text-btn" data-host-action="next">
-                Pular sem resultado →
+                ${ico('skipForward', 'ico-sm')} Pular
               </button>
               <button type="button" class="host-text-btn" data-host-action="finish">
-                Encerrar Live
+                ${ico('flag', 'ico-sm')} Encerrar
               </button>
             </div>
           </div>
         `
       : isRevealed
-      ? `<div class="waiting-note">Aguardando o Host avançar para a próxima previsão...</div>`
+      ? `<div class="waiting-note">${ico('clock')} <span>Aguardando próxima...</span></div>`
       : '';
 
     const cardBodyHtml = isRevealed
@@ -1455,6 +1461,7 @@
               data-choice="agree"
               ${disAttr}
             >
+              ${ico('thumbsUp')}
               Concordo
             </button>
             <button
@@ -1466,35 +1473,36 @@
               data-choice="disagree"
               ${disAttr}
             >
+              ${ico('thumbsDown')}
               Discordo
             </button>
           </div>
 
-          ${
-            !isLocked
-              ? `<button
-                  type="button"
-                  class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
-                  data-action="live-skip"
-                  data-item-type="custom"
-                  data-item-id="${item.id}"
-                >
-                  ${isSkipped ? 'Pulado / Em branco ✓' : 'Pular / Voto em branco'}
-                </button>`
-              : ''
-          }
-
-          ${savedNote}
+          <div class="prompt-footer-row">
+            ${
+              !isLocked
+                ? `<button
+                    type="button"
+                    class="skip-btn ${isSkipped ? 'is-skipped' : ''}"
+                    data-action="live-skip"
+                    data-item-type="custom"
+                    data-item-id="${item.id}"
+                  >
+                    ${ico('skipForward', 'ico-sm')}
+                    ${isSkipped ? 'Pulado' : 'Pular'}
+                  </button>`
+                : '<span></span>'
+            }
+            ${savedPill}
+          </div>
         `;
 
     const presenceCardHtml = !isRevealed
       ? `
         <div class="live-card">
           <div class="presence-head">
-            <h3>Status da sala (votos ocultos até encerrar)</h3>
-            <span class="presence-count" id="voting-answered-count">
-              ${answered_count} de ${members.length} responderam
-            </span>
+            <h3>${ico('users')} Sala</h3>
+            <span class="presence-count" id="voting-answered-count">${answered_count}/${members.length}</span>
           </div>
           <div class="presence-chips" id="voting-presence-chips">
             ${renderPresenceChipsHtml(members, true)}
@@ -1507,8 +1515,8 @@
       <div class="live-stack">
         <div class="live-progress-bar-wrap">
           <div class="live-progress-meta">
-            <span class="live-cat-pill anon-pill">Personalizada • Autor oculto</span>
-            <span>${num} de ${total}</span>
+            <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} Personalizada</span>
+            <span>${num}/${total}</span>
           </div>
           <div class="progress-track">
             <div class="progress-fill" style="width: ${pct}%"></div>
@@ -1516,11 +1524,10 @@
         </div>
 
         <article class="live-prompt-card">
-          <span class="live-prompt-subtitle">${isRevealed ? 'Votação encerrada' : 'Você concorda com essa previsão?'}</span>
           <h2 class="live-prompt-title">“${escapeHtml(item.text)}”</h2>
           ${
             item.created_after_live
-              ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
+              ? `<span class="post-live-date-badge">${ico('calendar', 'ico-sm')} ${escapeHtml(
                   formatBrDate(item.created_at)
                 )}</span>`
               : ''
@@ -1541,38 +1548,40 @@
     return `
       <div class="live-stack">
         <div class="finished-card">
-          <div class="finished-icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-              <polyline points="22 4 12 14.01 9 11.01"/>
+          <div class="finished-art" aria-hidden="true">
+            <svg viewBox="0 0 96 96" fill="none">
+              <path d="M52 8L60 21L75 18L72 33L86 42L74 53L79 68L64 70L58 84L45 76L32 84L28 69L13 66L19 52L8 40L21 31L19 16L34 20L43 8L52 8Z" fill="#FFD43B"/>
+              <path d="M38 45C38 41.5 42.5 41.5 42.5 45" stroke="#1D1824" stroke-width="3" stroke-linecap="round"/>
+              <path d="M54 45C54 41.5 58.5 41.5 58.5 45" stroke="#1D1824" stroke-width="3" stroke-linecap="round"/>
+              <path d="M38 55C43 62 54 62 59 55" stroke="#1D1824" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
           </div>
-          <h2>Modo Live encerrado!</h2>
-          <p>
-            ${
-              isAnon
-                ? `Os votos de <strong>${escapeHtml(group.name)}</strong> estão no modo anônimo (mostrando apenas quantidades). `
-                : `Os votos de <strong>${escapeHtml(group.name)}</strong> estão abertos na aba <strong>Votar</strong> para toda a galera ver quem votou em quê! `
-            }
-            Quem pulou temas, entrou depois ou quiser criar novas previsões pós-Live pode usar a aba <strong>Votar</strong>.
-          </p>
+          <h2>Live encerrado!</h2>
+          <p>${isAnon ? 'Placar anônimo disponível em Votar.' : 'Votos abertos na aba Votar.'}</p>
           <div class="finished-actions">
             <button type="button" class="btn btn-primary" data-action="open-board">
-              ${isAnon ? 'Votar / Placar' : 'Ver votos & Votar'}
+              ${ico('sparkle', 'ico-sm')}
+              ${isAnon ? 'Votar & Placar' : 'Ver votos'}
             </button>
             <button type="button" class="btn btn-secondary" data-action="open-summary">
-              Ver meus palpites
+              ${ico('bookmark', 'ico-sm')}
+              Meus palpites
             </button>
             ${
               member.is_host
                 ? `<button type="button" class="btn btn-ghost" data-host-action="back_to_lobby">
-                    Voltar ao Lobby (Host)
+                    ${ico('rotateCcw', 'ico-sm')}
+                    Lobby
                   </button>`
                 : ''
             }
           </div>
         </div>
-        ${member.is_host ? buildHostAnonymousCardHtml(group.anonymous_votes) : buildVisibilityBannerHtml(group.anonymous_votes)}
+        ${
+          member.is_host
+            ? buildHostAnonymousCardHtml(group.anonymous_votes)
+            : `<div class="status-pills-row">${buildVisibilityBannerHtml(group.anonymous_votes)}</div>`
+        }
       </div>
     `;
   }
@@ -1613,17 +1622,22 @@
     const countPending = (arr) =>
       (arr || []).filter((i) => !(i.my_vote && !i.my_vote.skipped && i.my_vote.choice)).length;
 
-    const labels = {
-      relationship: `Relacionamento (${countPending(data.relationship)})`,
-      pregnancy: `Grávidas (${countPending(data.pregnancy)})`,
-      world: `Brasil & Mundo (${countPending(data.world)})`,
-      custom: `Personalizadas (${countPending(data.custom)})`,
+    const tabMeta = {
+      relationship: { icon: 'heart', label: 'Relacionamento', count: countPending(data.relationship) },
+      pregnancy: { icon: 'star', label: 'Grávidas', count: countPending(data.pregnancy) },
+      world: { icon: 'globe', label: 'Mundo', count: countPending(data.world) },
+      custom: { icon: 'sparkle', label: 'Personalizadas', count: countPending(data.custom) },
     };
 
     document.querySelectorAll('#board-category-tabs .subfilter-btn').forEach((btn) => {
       const cat = btn.dataset.boardCat;
       btn.classList.toggle('active', cat === state.boardCategory);
-      if (labels[cat]) btn.textContent = labels[cat];
+      const m = tabMeta[cat];
+      if (m) {
+        btn.innerHTML = `${ico(m.icon, 'ico-sm')}<span>${m.label}</span>${
+          m.count > 0 ? `<span class="subfilter-count">${m.count}</span>` : ''
+        }`;
+      }
     });
 
     const container = document.getElementById('board-container');
@@ -1633,12 +1647,9 @@
       if (items.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            <h3>Nenhum nome em Relacionamento neste grupo</h3>
-            <p>${
-              state.session.isHost
-                ? 'Abra a aba Pessoas para cadastrar os nomes exclusivos desta sala.'
-                : 'O Host ainda não cadastrou os nomes de Relacionamento deste grupo.'
-            }</p>
+            ${ico('heart', 'ico-lg')}
+            <h3>Sem nomes ainda</h3>
+            <p>${state.session.isHost ? 'Adicione na aba Sala.' : 'Aguardando o Host cadastrar.'}</p>
           </div>`;
         return;
       }
@@ -1652,15 +1663,15 @@
             <article class="board-card">
               <div class="board-card-head">
                 <h3 class="board-card-title">${escapeHtml(p.name)}</h3>
-                <span class="live-cat-pill">${escapeHtml(sec?.label || p.section)}</span>
+                <span class="live-cat-pill cat-rel">${escapeHtml(sec?.label || p.section)}</span>
               </div>
               ${
                 isLocked
                   ? `<div class="locked-vote-banner">
-                      <span>Seu palpite: ${escapeHtml(
+                      <span>${escapeHtml(
                         DB.getChoiceLabel('relationship', p.my_vote.choice, p.section)
                       )}</span>
-                      <span>Travado 🔒</span>
+                      <span class="locked-tag">${ico('lock', 'ico-sm')} Travado</span>
                     </div>`
                   : `<div class="choice-pair">
                       ${(sec?.options || [])
@@ -1694,12 +1705,9 @@
       if (items.length === 0) {
         container.innerHTML = `
           <div class="empty-state">
-            <h3>Nenhum nome em Grávidas neste grupo</h3>
-            <p>${
-              state.session.isHost
-                ? 'Abra a aba Pessoas para cadastrar os nomes de Grávidas desta sala.'
-                : 'O Host ainda não cadastrou os nomes de Grávidas deste grupo.'
-            }</p>
+            ${ico('star', 'ico-lg')}
+            <h3>Sem nomes ainda</h3>
+            <p>${state.session.isHost ? 'Adicione na aba Sala.' : 'Aguardando o Host cadastrar.'}</p>
           </div>`;
         return;
       }
@@ -1716,10 +1724,10 @@
               ${
                 isLocked
                   ? `<div class="locked-vote-banner">
-                      <span>Seu palpite: ${escapeHtml(
+                      <span>${escapeHtml(
                         DB.getChoiceLabel('pregnancy', p.my_vote.choice)
                       )}</span>
-                      <span>Travado 🔒</span>
+                      <span class="locked-tag">${ico('lock', 'ico-sm')} Travado</span>
                     </div>`
                   : `<div class="choice-pair">
                       ${DB.PREGNANCY_OPTIONS.map((opt) => {
@@ -1780,8 +1788,8 @@
             let body = '';
             if (isLocked) {
               body = `<div class="locked-vote-banner">
-                <span>Seu palpite: ${escapeHtml(t.my_vote.choice)}</span>
-                <span>Travado 🔒</span>
+                <span>${escapeHtml(t.my_vote.choice)}</span>
+                <span class="locked-tag">${ico('lock', 'ico-sm')} Travado</span>
               </div>`;
             } else if (t.response_type === 'options') {
               const opts = Array.isArray(t.options) ? t.options : [];
@@ -1809,8 +1817,11 @@
                 <form class="world-open-form" data-board-open-id="${t.id}">
                   <input type="text" class="input" name="answer" maxlength="240" value="${escapeHtml(
                     curVal
-                  )}" placeholder="${escapeHtml(t.placeholder || 'Escreva seu palpite...')}" required />
-                  <button type="submit" class="btn btn-primary">${hasVoted ? 'Atualizar' : 'Salvar'}</button>
+                  )}" placeholder="${escapeHtml(t.placeholder || 'Seu palpite...')}" required />
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    ${ico('check', 'ico-sm')}
+                    ${hasVoted ? 'Atualizar' : 'Salvar'}
+                  </button>
                 </form>
               `;
             }
@@ -1818,7 +1829,7 @@
             return `
               <article class="board-card">
                 <div class="board-card-meta">
-                  <span class="live-cat-pill">${escapeHtml(t.tag || 'Geral')}</span>
+                  <span class="live-cat-pill cat-world">${escapeHtml(t.tag || 'Geral')}</span>
                 </div>
                 <h3 class="board-card-title">${escapeHtml(t.title)}</h3>
                 ${body}
@@ -1831,26 +1842,27 @@
     }
 
     const customs = data.custom || [];
-    const postLiveHint = data.has_finished_live
-      ? 'Como o Live já aconteceu, novas previsões mostrarão a data de criação para toda a galera.'
-      : 'Escreva uma previsão — ninguém saberá quem criou.';
 
     const composerHtml = `
       <div class="live-card" style="margin-bottom: 14px;">
-        <h2>Nova previsão personalizada</h2>
-        <p class="live-card-sub">${postLiveHint}</p>
+        <h2 style="margin-bottom: 10px;">${ico('sparkle')} Nova previsão</h2>
         <form id="board-custom-form">
           <textarea
             id="board-custom-textarea"
             class="textarea"
             maxlength="280"
-            placeholder="Escreva uma nova previsão para o grupo..."
+            placeholder="${
+              data.has_finished_live
+                ? 'Nova previsão (exibe data de criação)...'
+                : 'Escreva uma previsão (autor oculto)...'
+            }"
             required
           ></textarea>
           <div class="composer-footer">
-            <span class="char-count" id="board-custom-char">0 / 280</span>
-            <button type="submit" class="btn btn-primary" id="board-custom-submit">
-              Publicar previsão
+            <span class="char-count" id="board-custom-char">0/280</span>
+            <button type="submit" class="btn btn-primary btn-sm" id="board-custom-submit">
+              ${ico('send', 'ico-sm')}
+              Publicar
             </button>
           </div>
         </form>
@@ -1859,42 +1871,44 @@
 
     const listHtml =
       data.phase === 'custom_submit'
-        ? `<div class="waiting-note">O grupo está no momento de envio do Modo Live — volte para a aba <strong>Live</strong>!</div>`
+        ? `<div class="waiting-note">${ico('clock')} <span>Envio ativo na aba Live</span></div>`
         : customs.length === 0
-        ? `<div class="empty-state"><h3>Nenhuma previsão personalizada ainda</h3><p>Seja o primeiro a mandar uma previsão acima!</p></div>`
+        ? `<div class="empty-state">${ico('sparkle', 'ico-lg')}<h3>Nenhuma previsão ainda</h3></div>`
         : `<div class="board-stack">${customs
             .map((c) => {
               const hasVoted = Boolean(c.my_vote && !c.my_vote.skipped && c.my_vote.choice);
               const isLocked = hasVoted && deadlinePassed;
               const dateBadge = c.created_after_live
-                ? `<span class="post-live-date-badge">Criada pós-Live em ${escapeHtml(
+                ? `<span class="post-live-date-badge">${ico('calendar', 'ico-sm')} ${escapeHtml(
                     formatBrDate(c.created_at)
                   )}</span>`
                 : '';
               return `
                 <article class="board-card">
                   <div class="board-card-meta">
-                    <span class="live-cat-pill anon-pill">Autor oculto</span>
+                    <span class="live-cat-pill anon-pill">${ico('sparkle', 'ico-sm')} Autor oculto</span>
                     ${dateBadge}
                   </div>
                   <h3 class="board-card-title">“${escapeHtml(c.text)}”</h3>
                   ${
                     isLocked
                       ? `<div class="locked-vote-banner">
-                          <span>Seu voto: ${escapeHtml(
+                          <span>${escapeHtml(
                             DB.getChoiceLabel('custom', c.my_vote.choice)
                           )}</span>
-                          <span>Travado 🔒</span>
+                          <span class="locked-tag">${ico('lock', 'ico-sm')} Travado</span>
                         </div>`
                       : `<div class="choice-pair">
                           <button type="button" class="choice-btn ${
                             hasVoted && c.my_vote.choice === 'agree' ? 'selected-positive' : ''
                           }" data-board-vote="custom" data-item-id="${c.id}" data-choice="agree">
+                            ${ico('thumbsUp')}
                             Concordo
                           </button>
                           <button type="button" class="choice-btn ${
                             hasVoted && c.my_vote.choice === 'disagree' ? 'selected-negative' : ''
                           }" data-board-vote="custom" data-item-id="${c.id}" data-choice="disagree">
+                            ${ico('thumbsDown')}
                             Discordo
                           </button>
                         </div>`
@@ -1908,16 +1922,16 @@
     container.innerHTML = composerHtml + listHtml;
   }
 
-  // --- PAINEL C: MEUS PALPITES (100% PRIVADO) ---
+  // --- PAINEL C: MEUS PALPITES ---
 
   async function loadAndRenderMySummary() {
     const container = document.getElementById('summary-container');
-    container.innerHTML = `<div class="empty-state"><p>Carregando seus palpites...</p></div>`;
+    container.innerHTML = `<div class="empty-state"><p>Carregando...</p></div>`;
     try {
       const data = await DB.getMyGroupSummary(state.session.groupId, state.session.memberId);
       renderMySummary(data);
     } catch (err) {
-      container.innerHTML = `<div class="empty-state"><h3>Erro ao carregar</h3><p>${escapeHtml(
+      container.innerHTML = `<div class="empty-state"><h3>Erro</h3><p>${escapeHtml(
         err.message
       )}</p></div>`;
     }
@@ -1928,7 +1942,7 @@
     let html = '';
 
     if (data.relationship && data.relationship.length > 0) {
-      html += `<section class="summary-section"><h3 class="summary-section-title">Relacionamento</h3><div class="summary-list">`;
+      html += `<section class="summary-section"><h3 class="summary-section-title">${ico('heart')} Relacionamento</h3><div class="summary-list">`;
       for (const r of data.relationship) {
         const secLabel = DB.RELATIONSHIP_SECTIONS[r.section]?.label || r.section;
         const ans = r.skipped ? 'Pulado' : DB.getChoiceLabel('relationship', r.choice, r.section);
@@ -1946,7 +1960,7 @@
     }
 
     if (data.pregnancy && data.pregnancy.length > 0) {
-      html += `<section class="summary-section"><h3 class="summary-section-title">Grávidas</h3><div class="summary-list">`;
+      html += `<section class="summary-section"><h3 class="summary-section-title">${ico('star')} Grávidas</h3><div class="summary-list">`;
       for (const r of data.pregnancy) {
         const ans = r.skipped ? 'Pulado' : DB.getChoiceLabel('pregnancy', r.choice);
         html += `
@@ -1960,7 +1974,7 @@
     }
 
     if (data.world && data.world.length > 0) {
-      html += `<section class="summary-section"><h3 class="summary-section-title">Brasil & Mundo</h3><div class="summary-list">`;
+      html += `<section class="summary-section"><h3 class="summary-section-title">${ico('globe')} Brasil &amp; Mundo</h3><div class="summary-list">`;
       for (const r of data.world) {
         const ans = r.skipped ? 'Pulado' : r.choice;
         html += `
@@ -1977,11 +1991,11 @@
     }
 
     if (data.custom_votes && data.custom_votes.length > 0) {
-      html += `<section class="summary-section"><h3 class="summary-section-title">Seus votos em Personalizadas</h3><div class="summary-list">`;
+      html += `<section class="summary-section"><h3 class="summary-section-title">${ico('sparkle')} Personalizadas</h3><div class="summary-list">`;
       for (const r of data.custom_votes) {
-        const ans = r.skipped ? 'Pulado / Em branco' : DB.getChoiceLabel('custom', r.choice);
+        const ans = r.skipped ? 'Pulado' : DB.getChoiceLabel('custom', r.choice);
         const dateBadge = r.created_after_live
-          ? `<div class="summary-sub">Criada pós-Live em ${escapeHtml(formatBrDate(r.created_at))}</div>`
+          ? `<div class="summary-sub">${ico('calendar', 'ico-sm')} ${escapeHtml(formatBrDate(r.created_at))}</div>`
           : '';
         html += `
           <div class="summary-row">
@@ -1997,10 +2011,10 @@
     }
 
     if (data.my_custom_predictions && data.my_custom_predictions.length > 0) {
-      html += `<section class="summary-section"><h3 class="summary-section-title">Previsões personalizadas que você escreveu</h3><div class="summary-list">`;
+      html += `<section class="summary-section"><h3 class="summary-section-title">${ico('bookmark')} Criadas por você</h3><div class="summary-list">`;
       for (const c of data.my_custom_predictions) {
         const dateTag = c.created_after_live
-          ? `<div class="summary-sub">Criada pós-Live em ${escapeHtml(formatBrDate(c.created_at))}</div>`
+          ? `<div class="summary-sub">${ico('calendar', 'ico-sm')} ${escapeHtml(formatBrDate(c.created_at))}</div>`
           : '';
         html += `
           <div class="summary-row">
@@ -2008,7 +2022,7 @@
               <div class="summary-q">“${escapeHtml(c.text)}”</div>
               ${dateTag}
             </div>
-            <span class="summary-answer">Sua previsão</span>
+            <span class="summary-answer">Sua</span>
           </div>
         `;
       }
@@ -2018,8 +2032,9 @@
     if (!html) {
       html = `
         <div class="empty-state">
-          <h3>Você ainda não registrou palpites neste grupo</h3>
-          <p>Participe do Modo Live ou use a aba Votar — suas escolhas ficarão salvas aqui!</p>
+          ${ico('bookmark', 'ico-lg')}
+          <h3>Nenhum palpite ainda</h3>
+          <p>Vote no Live ou na aba Votar.</p>
         </div>
       `;
     }
@@ -2027,17 +2042,17 @@
     container.innerHTML = html;
   }
 
-  // --- PAINEL D: PESSOAS DO GRUPO (EXCLUSIVO DO HOST) ---
+  // --- PAINEL D: SALA (EXCLUSIVO DO HOST) ---
 
   async function loadAndRenderHostPeople() {
     const container = document.getElementById('host-people-container');
-    container.innerHTML = `<div class="empty-state"><p>Carregando nomes do grupo...</p></div>`;
+    container.innerHTML = `<div class="empty-state"><p>Carregando...</p></div>`;
     try {
       const data = await DB.hostListGroupPeople(state.session.groupId, state.session.memberId);
       state.hostPeopleData = data;
       renderHostPeople();
     } catch (err) {
-      container.innerHTML = `<div class="empty-state"><h3>Erro ao carregar</h3><p>${escapeHtml(
+      container.innerHTML = `<div class="empty-state"><h3>Erro</h3><p>${escapeHtml(
         err.message
       )}</p></div>`;
     }
@@ -2068,8 +2083,8 @@
                 (p) => `
               <div class="people-item-row">
                 <span class="people-item-name">${escapeHtml(p.name)}</span>
-                <button type="button" class="btn btn-danger-soft btn-sm" data-host-del-rel="${p.id}">
-                  Excluir
+                <button type="button" class="icon-btn icon-btn-danger" data-host-del-rel="${p.id}" aria-label="Excluir ${escapeHtml(p.name)}" title="Excluir">
+                  ${ico('trash', 'ico-sm')}
                 </button>
               </div>`
               )
@@ -2081,15 +2096,15 @@
 
     const pregListHtml =
       (data.pregnancy || []).length === 0
-        ? `<p class="entry-hint">Nenhum nome em Grávidas ainda.</p>`
+        ? `<p class="entry-hint">Sem nomes cadastrados.</p>`
         : `<div class="people-list" style="margin-top: 12px;">
             ${data.pregnancy
               .map(
                 (p) => `
               <div class="people-item-row">
                 <span class="people-item-name">${escapeHtml(p.name)}</span>
-                <button type="button" class="btn btn-danger-soft btn-sm" data-host-del-preg="${p.id}">
-                  Excluir
+                <button type="button" class="icon-btn icon-btn-danger" data-host-del-preg="${p.id}" aria-label="Excluir ${escapeHtml(p.name)}" title="Excluir">
+                  ${ico('trash', 'ico-sm')}
                 </button>
               </div>`
               )
@@ -2101,55 +2116,52 @@
 
     container.innerHTML = `
       <div class="live-stack">
-        <button type="button" class="btn btn-secondary" data-action="back-to-live-tab">
-          ← Voltar para o Modo Live
-        </button>
-
         ${buildHostAnonymousCardHtml(anonVal)}
 
         ${buildHostDeadlineCardHtml(grp.vote_deadline, grp.deadline_passed, 'people-deadline-form')}
 
         <div class="live-card">
-          <h2>Relacionamento (${(data.relationship || []).length})</h2>
-          <p class="live-card-sub">Adicione um ou vários nomes por linha (ou separados por vírgula).</p>
+          <div class="live-card-head">
+            <h2>${ico('heart')} Relacionamento</h2>
+            <span class="presence-count">${(data.relationship || []).length}</span>
+          </div>
           <form class="people-form-stack" id="host-add-rel-form">
-            <div>
-              <label for="host-rel-section">Seção</label>
-              <select id="host-rel-section" class="select">
-                <option value="solteiros">Solteiros (Vai namorar / Vai ficar solteiro)</option>
-                <option value="namorando">Namorando (Vai noivar / Vai terminar)</option>
-                <option value="noivos">Noivos (Vai casar / Vai terminar)</option>
-                <option value="casados">Casados (Vai ficar junto / Vai divorciar)</option>
-              </select>
-            </div>
-            <div>
-              <label for="host-rel-names">Nome(s)</label>
-              <textarea
-                id="host-rel-names"
-                class="textarea"
-                placeholder="Ex:&#10;Lucas&#10;Mariana&#10;Ana & Rafael"
-                required
-              ></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">Adicionar em Relacionamento</button>
+            <select id="host-rel-section" class="select" aria-label="Seção">
+              <option value="solteiros">Solteiros</option>
+              <option value="namorando">Namorando</option>
+              <option value="noivos">Noivos</option>
+              <option value="casados">Casados</option>
+            </select>
+            <textarea
+              id="host-rel-names"
+              class="textarea"
+              placeholder="Um nome por linha ou separados por vírgula"
+              required
+            ></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">
+              ${ico('plus', 'ico-sm')}
+              Adicionar
+            </button>
           </form>
-          ${relListHtml || '<p class="entry-hint">Nenhum nome em Relacionamento ainda.</p>'}
+          ${relListHtml || '<p class="entry-hint">Sem nomes cadastrados.</p>'}
         </div>
 
         <div class="live-card">
-          <h2>Grávidas (${(data.pregnancy || []).length})</h2>
-          <p class="live-card-sub">Nomes exclusivos deste grupo para votar se vai ou não engravidar.</p>
+          <div class="live-card-head">
+            <h2>${ico('star')} Grávidas</h2>
+            <span class="presence-count">${(data.pregnancy || []).length}</span>
+          </div>
           <form class="people-form-stack" id="host-add-preg-form">
-            <div>
-              <label for="host-preg-names">Nome(s)</label>
-              <textarea
-                id="host-preg-names"
-                class="textarea"
-                placeholder="Ex:&#10;Beatriz&#10;Carla&#10;Patrícia"
-                required
-              ></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">Adicionar em Grávidas</button>
+            <textarea
+              id="host-preg-names"
+              class="textarea"
+              placeholder="Um nome por linha ou separados por vírgula"
+              required
+            ></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">
+              ${ico('plus', 'ico-sm')}
+              Adicionar
+            </button>
           </form>
           ${pregListHtml}
         </div>
